@@ -522,9 +522,11 @@ button{cursor:pointer;border:0;background:none}
 .chat-block-btn.blocked{background:#FEE2E2;color:var(--red)}
 .chat-block-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
 
-.msg-thread{flex:1;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:10px;transition:opacity .2s ease}
-.msg-bubble{max-width:78%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.4;word-break:break-word;position:relative;animation:msgPop .18s ease}
-@keyframes msgPop{from{opacity:0;transform:translateY(6px)}}
+.msg-thread{flex:1;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:10px;transition:opacity .2s ease;overflow-anchor:auto}
+.msg-bubble{max-width:78%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.4;word-break:break-word;position:relative;will-change:transform,opacity;transition:opacity .22s ease,transform .22s ease}
+.msg-bubble.msg-enter{animation:msgSmoothIn .22s cubic-bezier(.22,.9,.32,1) both}
+.msg-bubble.msg-exit{opacity:0;transform:scale(.94);pointer-events:none}
+@keyframes msgSmoothIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 .msg-bubble.me{align-self:flex-end;background:var(--purple);color:#fff;border-bottom-right-radius:4px}
 .msg-bubble.other{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px}
 .msg-bubble.failed{border:1.5px solid var(--red)}
@@ -533,6 +535,10 @@ button{cursor:pointer;border:0;background:none}
 .msg-act-link{font-size:10.5px;font-weight:800;text-decoration:underline;opacity:.92;padding:0}
 .msg-bubble.me .msg-act-link{color:#FEF08A}
 .msg-bubble.other .msg-act-link{color:var(--red)}
+.msg-del-icon-btn{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;padding:0;background:rgba(255,255,255,.16);color:#fff;opacity:.88;transition:transform .15s ease,opacity .15s ease,background .15s ease;flex:none}
+.msg-del-icon-btn:active{transform:scale(.88);opacity:1;background:rgba(255,255,255,.28)}
+.msg-bubble.reel-share-bubble .msg-del-icon-btn{background:rgba(217,45,32,.12);color:var(--red)}
+.msg-del-icon-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;display:block}
 .typing-indicator-bar{padding:4px 14px 6px;font-size:12px;font-weight:700;color:var(--purple);display:none;flex:none}
 .typing-indicator-bar.on{display:block}
 
@@ -652,7 +658,12 @@ input:checked + .slider:before{transform:translateX(22px)}
 
 /* Smooth Shadowless Bottom Nav */
 #main nav{display:flex;background:#fff;border:0;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:20;transition:background-color .22s ease}
-#main nav button{flex:1;background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:var(--mut);font-size:11px;font-weight:600;border-radius:14px;transition:color .2s ease}
+#main nav button{position:relative;flex:1;background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:var(--mut);font-size:11px;font-weight:600;border-radius:14px;transition:color .2s ease}
+.nav-unread-badge{position:absolute;top:2px;right:calc(50% - 20px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--like-red);color:#fff;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center;border:1.5px solid #fff;line-height:1}
+.nav-unread-badge.on{display:flex}
+.snap-search-wrap{padding:0 0 8px}
+.snap-search-input{width:100%;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;color:var(--ink)}
+.snap-search-input:focus{border-color:var(--purple);outline:0}
 #main nav button.hidden-tab{display:none}
 #main nav button:active{background:transparent}
 #main nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease,color .2s ease,fill .2s ease}
@@ -822,6 +833,9 @@ input:checked + .slider:before{transform:translateX(22px)}
           <button class="snap-tab" id="tabOnline" type="button" role="tab" aria-selected="false"><span class="snap-online-dot"></span>Online</button>
         </div>
       </div>
+      <div class="snap-search-wrap">
+        <input class="snap-search-input" id="snapSearchInput" type="search" placeholder="Search users..." autocomplete="off">
+      </div>
       <div class="snap-list" id="snapList"></div>
     </div>
 
@@ -856,7 +870,7 @@ input:checked + .slider:before{transform:translateX(22px)}
     <button class="on" data-v="home" type="button"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
     <button data-v="reels" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l6-3.5z"/></svg>Reels</button>
     <button data-v="history" type="button"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>Games</button>
-    <button data-v="report" type="button"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 14h5"/></svg>Messenger</button>
+    <button data-v="report" type="button"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 14h5"/></svg>Messenger<span class="nav-unread-badge" id="navMsgBadge">0</span></button>
     <button data-v="profile" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</button>
   </nav>
 </section>
@@ -1150,7 +1164,7 @@ input:checked + .slider:before{transform:translateX(22px)}
   <div class="msg-thread" id="msgThread"></div>
   <div class="typing-indicator-bar" id="typingIndicatorBar">Typing...</div>
   <form class="chat-composer" id="chatForm">
-    <input class="chat-input" id="chatInput" type="text" maxlength="300" placeholder="Send a chat..." autocomplete="off">
+    <input class="chat-input" id="chatInput" type="text" maxlength="300" placeholder="Send a message..." autocomplete="off">
     <button class="chat-send" id="chatSendBtn" type="submit">Send</button>
   </form>
 </section>
@@ -1501,7 +1515,8 @@ const CACHE_KEYS = {
   USER_DOC: 'gb_cache_user_doc_v1',
   LAST_UID: 'gb_cache_last_uid_v1',
   SYNC_QUEUE: 'gb_cache_sync_queue_v1',
-  SEEN_REELS: 'gb_cache_seen_reels_v1'
+  SEEN_REELS: 'gb_cache_seen_reels_v1',
+  FAILED_MSGS: 'gb_cache_failed_msgs_v1'
 };
 
 function readCache(key, fallback = null){
@@ -1720,8 +1735,12 @@ let fsCfgBanners = [], rtdbBanners = [], rtdbAppCfgBanners = readCache(CACHE_KEY
 let adminLinks = readCache(CACHE_KEYS.LINKS, { privacy: '', terms: '', about: '' });
 let adminContacts = readCache(CACHE_KEYS.CONTACTS, { whatsappUrl: '', telegramUrl: '' });
 let allUsers = [], onlineUsersMap = {}, chatsMap = {}, typingMap = {}, blocksMap = {}, attachedRoomListeners = new Set();
-let failedMsgsByRoom = {};
+let failedMsgsByRoom = readCache(CACHE_KEYS.FAILED_MSGS, {});
+if(!failedMsgsByRoom || typeof failedMsgsByRoom !== 'object') failedMsgsByRoom = {};
 let typingStopTimer = null;
+let typingAutoHideTimer = null;
+let snapSearchQuery = '';
+function persistFailedMsgs(){ writeCache(CACHE_KEYS.FAILED_MSGS, failedMsgsByRoom); }
 let activeSnapTab = 'foryou', activeChatPeer = null, activeChatRoomId = null, chatRoomRef = null, typingRoomRef = null, blockBusy = false, cleaningRooms = new Set();
 let appStarted = false, allReelSig = '', savedReelSig = '', bannerSig = '';
 let pendingDpFile = null, pendingDpPreviewUrl = '', tempGender = 'Male', selectedLang = 'en';
@@ -2348,6 +2367,7 @@ function clearUserSessionCache(){
     localStorage.removeItem(CACHE_KEYS.USER_DOC);
     localStorage.removeItem(CACHE_KEYS.SYNC_QUEUE);
     localStorage.removeItem(CACHE_KEYS.IMGBB_KEY);
+    localStorage.removeItem(CACHE_KEYS.FAILED_MSGS);
   }catch(_){}
   syncQueue = [];
   adminImgbbKey = "";
@@ -2355,6 +2375,7 @@ function clearUserSessionCache(){
   savedReels = {};
   presentDaysMap = {};
   monthlySummariesMap = {};
+  failedMsgsByRoom = {};
 }
 
 /* ---------- ADMIN IMGBB KEY (IN-MEMORY ONLY), BRANDING, ACCESS, GAMES & LINKS SYNC ---------- */
@@ -4655,7 +4676,7 @@ document.addEventListener('visibilitychange', () => {
     try{ if(db && navigator.onLine) db.enableNetwork().catch(()=>{}); }catch(e){}
     if(navigator.onLine) flushSyncQueue();
   } else if(me && activeChatRoomId && rtdb){
-    cleanupSeenMessagesInRoom(activeChatRoomId);
+    setMyTypingStatus(false);
   }
 });
 window.addEventListener('online', () => {
@@ -4705,17 +4726,22 @@ function setMyTypingStatus(isTyping){
 }
 
 function syncTypingIndicatorUI(){
+  clearTimeout(typingAutoHideTimer);
   const bar = $('#typingIndicatorBar');
   if(!bar || !activeChatPeer){
     if(bar) bar.classList.remove('on');
     return;
   }
   const peerTypingTs = typingMap[activeChatPeer.id];
-  const isTyping = !isChatBlocked(activeChatPeer.id) && typeof peerTypingTs === 'number' && (Date.now() - peerTypingTs) < 4000;
+  const elapsed = (typeof peerTypingTs === 'number') ? (Date.now() - peerTypingTs) : Infinity;
+  const isTyping = !isChatBlocked(activeChatPeer.id) && elapsed < 4000;
   bar.classList.toggle('on', isTyping);
   if(isTyping){
     const peerName = activeChatPeer.name || 'User';
     bar.textContent = `${peerName} is typing...`;
+    typingAutoHideTimer = setTimeout(() => {
+      if(bar) bar.classList.remove('on');
+    }, Math.max(200, 4000 - elapsed));
   }
 }
 
@@ -4763,7 +4789,7 @@ function formatPreviewText(msg){
 }
 
 function getPeerChatMeta(peerUid){
-  if(!me) return { text: 'Tap to snap', time: '', hasNew: false, latestTs: 0 };
+  if(!me) return { text: 'Tap to chat', time: '', hasNew: false, latestTs: 0 };
   if(iBlockedPeer(peerUid)) return { text: 'Blocked', time: '', hasNew: false, latestTs: 0 };
   const roomId = getChatRoomId(me.uid, peerUid);
   const msgsObj = chatsMap[roomId] || {};
@@ -4771,7 +4797,7 @@ function getPeerChatMeta(peerUid){
     .map(([id, m]) => ({ id, ...(m || {}) }))
     .filter(m => m && (m.senderId === me.uid || m.senderId === peerUid))
     .sort((a,b) => (a.ts || 0) - (b.ts || 0));
-  if(!entries.length) return { text: 'Tap to snap', time: '', hasNew: false, latestTs: 0 };
+  if(!entries.length) return { text: 'Tap to chat', time: '', hasNew: false, latestTs: 0 };
 
   const last = entries[entries.length - 1];
   const isFromPeer = last.senderId === peerUid;
@@ -4918,14 +4944,31 @@ function setupPresenceAndChats(){
   }catch(e){}
 }
 
+function updateUnreadNavBadge(){
+  const badge = $('#navMsgBadge');
+  if(!badge || !me) return;
+  let unreadCount = 0;
+  allUsers.forEach(u => {
+    if(!u.id || u.id === me.uid || isChatBlocked(u.id)) return;
+    if(getPeerChatMeta(u.id).hasNew) unreadCount += 1;
+  });
+  badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+  badge.classList.toggle('on', unreadCount > 0);
+}
+
 function renderSnapList(){
   const listEl = $('#snapList');
   if(!listEl || !me) return;
+  updateUnreadNavBadge();
 
+  const q = snapSearchQuery.trim().toLowerCase();
   const peers = allUsers.filter(u => u.id && u.id !== me.uid && !isChatBlocked(u.id));
-  const filtered = activeSnapTab === 'online'
+  const tabFiltered = activeSnapTab === 'online'
     ? peers.filter(u => isUserOnline(u.id))
     : peers;
+  const filtered = q
+    ? tabFiltered.filter(u => (u.name || 'Member').toLowerCase().includes(q))
+    : tabFiltered;
 
   const enriched = filtered.map(u => ({
     user: u,
@@ -4963,6 +5006,11 @@ function renderSnapList(){
     </div>`;
   }).join('');
 }
+
+$('#snapSearchInput')?.addEventListener('input', e => {
+  snapSearchQuery = e.target.value || '';
+  renderSnapList();
+});
 
 $('#tabForYou').onclick = () => {
   activeSnapTab = 'foryou';
@@ -5039,50 +5087,109 @@ function getAllMessagesForActiveRoom(msgsObj){
   return [...serverList, ...localFailed].sort((a,b) => (a.ts || 0) - (b.ts || 0));
 }
 
+const MSG_TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+
+function buildMsgBubbleElement(m, animateEnter = false){
+  const mine = m.senderId === me.uid;
+  const isFailed = !!m._failed;
+  const isReel = (m.type === 'reel' || m.reelImage) && m.reelImage;
+  const statusLabel = isFailed
+    ? 'Failed • '
+    : (mine ? (m.seen ? 'Seen • ' : 'Delivered • ') : (m.seen ? 'Seen • ' : ''));
+
+  const retryBtn = isFailed
+    ? `<button class="msg-act-link msg-retry-btn" type="button" data-local-id="${esc(m.id)}">Retry</button>`
+    : '';
+  const delBtn = mine
+    ? `<button class="msg-del-icon-btn msg-del-btn" type="button" data-msg-id="${esc(m.id)}" data-failed="${isFailed ? '1' : '0'}" aria-label="Delete message" title="Delete">${MSG_TRASH_SVG}</button>`
+    : '';
+
+  const el = document.createElement('div');
+  el.dataset.msgId = String(m.id);
+  el.className = `msg-bubble ${mine ? 'me' : 'other'}${isReel ? ' reel-share-bubble' : ''}${isFailed ? ' failed' : ''}${animateEnter ? ' msg-enter' : ''}`;
+
+  if(isReel){
+    const cap = m.reelText || m.reelName || '';
+    el.innerHTML = `<div class="shared-chat-img-wrap" data-reel-id="${esc(m.reelId || '')}" data-reel-img="${esc(m.reelImage)}" data-reel-name="${esc(m.reelName || '')}" data-reel-text="${esc(m.reelText || '')}">
+        <img src="${esc(m.reelImage)}" alt="" loading="lazy">
+      </div>
+      ${cap ? `<div class="shared-chat-cap">${esc(cap)}</div>` : ''}
+      <div class="msg-foot-row"><span class="msg-meta">${esc(statusLabel + formatMsgTime(m.ts))}</span>${retryBtn}${delBtn}</div>`;
+  } else {
+    el.innerHTML = `<div>${esc(m.text || '')}</div>
+      <div class="msg-foot-row"><span class="msg-meta">${esc(statusLabel + formatMsgTime(m.ts))}</span>${retryBtn}${delBtn}</div>`;
+  }
+  return el;
+}
+
 function renderChatMessages(msgsObj){
   if(!me || !activeChatPeer) return;
+  const thread = $('#msgThread');
+  if(!thread) return;
+
   if(peerBlockedMe(activeChatPeer.id)){
-    $('#msgThread').innerHTML = '';
+    thread.innerHTML = '';
     return;
   }
-  const list = getAllMessagesForActiveRoom(msgsObj);
 
-  const thread = $('#msgThread');
+  const list = getAllMessagesForActiveRoom(msgsObj);
   if(!list.length){
     thread.innerHTML = '<div class="empty">Messages stay until seen, then clear on exit.</div>';
     return;
   }
 
-  thread.innerHTML = list.map(m => {
-    const mine = m.senderId === me.uid;
-    const isFailed = !!m._failed;
-    const statusLabel = isFailed
-      ? 'Failed • '
-      : (mine ? (m.seen ? 'Seen • ' : 'Delivered • ') : (m.seen ? 'Seen • ' : ''));
+  // Remove empty state placeholder if present
+  const emptyEl = thread.querySelector('.empty');
+  if(emptyEl) emptyEl.remove();
 
-    const retryBtn = isFailed
-      ? `<button class="msg-act-link msg-retry-btn" type="button" data-local-id="${esc(m.id)}">Retry</button>`
-      : '';
-    const delBtn = mine
-      ? `<button class="msg-act-link msg-del-btn" type="button" data-msg-id="${esc(m.id)}" data-failed="${isFailed ? '1' : '0'}">Delete</button>`
-      : '';
+  // Check if user is already near the bottom before updating
+  const nearBottom = (thread.scrollHeight - thread.scrollTop - thread.clientHeight) < 120;
+  const isInitialRender = thread.querySelectorAll('.msg-bubble').length === 0;
 
-    if((m.type === 'reel' || m.reelImage) && m.reelImage){
-      const cap = m.reelText || m.reelName || '';
-      return `<div class="msg-bubble ${mine ? 'me' : 'other'} reel-share-bubble${isFailed ? ' failed' : ''}">
-        <div class="shared-chat-img-wrap" data-reel-id="${esc(m.reelId || '')}" data-reel-img="${esc(m.reelImage)}" data-reel-name="${esc(m.reelName || '')}" data-reel-text="${esc(m.reelText || '')}">
-          <img src="${esc(m.reelImage)}" alt="" loading="lazy">
-        </div>
-        ${cap ? `<div class="shared-chat-cap">${esc(cap)}</div>` : ''}
-        <div class="msg-foot-row"><span class="msg-meta">${esc(statusLabel + formatMsgTime(m.ts))}</span>${retryBtn}${delBtn}</div>
-      </div>`;
+  // Map existing DOM bubbles by msgId to update in place (prevents whole-page shake!)
+  const existingMap = new Map();
+  thread.querySelectorAll('.msg-bubble[data-msg-id]').forEach(node => {
+    existingMap.set(node.dataset.msgId, node);
+  });
+
+  const incomingIds = new Set(list.map(m => String(m.id)));
+
+  // Remove messages deleted from either side
+  existingMap.forEach((node, id) => {
+    if(!incomingIds.has(id)){
+      node.classList.add('msg-exit');
+      setTimeout(() => { if(node.parentNode) node.remove(); }, 200);
     }
-    return `<div class="msg-bubble ${mine ? 'me' : 'other'}${isFailed ? ' failed' : ''}">
-      <div>${esc(m.text || '')}</div>
-      <div class="msg-foot-row"><span class="msg-meta">${esc(statusLabel + formatMsgTime(m.ts))}</span>${retryBtn}${delBtn}</div>
-    </div>`;
-  }).join('');
-  thread.scrollTop = thread.scrollHeight;
+  });
+
+  let addedNew = false;
+  list.forEach(m => {
+    const id = String(m.id);
+    const existingNode = existingMap.get(id);
+    if(existingNode){
+      // Update only status text in-place (Seen / Delivered / Failed) without re-creating bubble
+      const metaEl = existingNode.querySelector('.msg-meta');
+      const isFailed = !!m._failed;
+      const mine = m.senderId === me.uid;
+      const nextStatus = (isFailed
+        ? 'Failed • '
+        : (mine ? (m.seen ? 'Seen • ' : 'Delivered • ') : (m.seen ? 'Seen • ' : ''))) + formatMsgTime(m.ts);
+      if(metaEl && metaEl.textContent !== nextStatus){
+        metaEl.textContent = nextStatus;
+      }
+      existingNode.classList.toggle('failed', isFailed);
+    } else {
+      const newBubble = buildMsgBubbleElement(m, !isInitialRender);
+      thread.appendChild(newBubble);
+      addedNew = true;
+    }
+  });
+
+  if(isInitialRender){
+    thread.scrollTop = thread.scrollHeight;
+  } else if(addedNew && nearBottom){
+    thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+  }
 }
 
 function openChatPage(peer){
@@ -5104,15 +5211,22 @@ function openChatPage(peer){
 
   show('scr-chat');
 
-  chatRoomRef = rtdb.ref(`chats/${activeChatRoomId}`);
-  chatRoomRef.on('value', snap => {
-    const val = snap.val() || {};
-    chatsMap[activeChatRoomId] = val;
-    if(activeChatRoomId === getChatRoomId(me.uid, peer.id)){
-      markIncomingMessagesSeenInRoom(activeChatRoomId, val);
-      renderChatMessages(val);
-    }
-  });
+  if(attachedRoomListeners.has(activeChatRoomId)){
+    // Already subscribed via room listener; render cached snapshot immediately and mark seen
+    const existingVal = chatsMap[activeChatRoomId] || {};
+    markIncomingMessagesSeenInRoom(activeChatRoomId, existingVal);
+    renderChatMessages(existingVal);
+  } else {
+    chatRoomRef = rtdb.ref(`chats/${activeChatRoomId}`).limitToLast(40);
+    chatRoomRef.on('value', snap => {
+      const val = snap.val() || {};
+      chatsMap[activeChatRoomId] = val;
+      if(activeChatRoomId === getChatRoomId(me.uid, peer.id)){
+        markIncomingMessagesSeenInRoom(activeChatRoomId, val);
+        renderChatMessages(val);
+      }
+    });
+  }
 
   typingRoomRef = rtdb.ref(`typing/${activeChatRoomId}`);
   typingRoomRef.on('value', snap => {
@@ -5133,6 +5247,10 @@ $('#chatBlockBtn').onclick = async () => {
   blockBusy = true;
   const peerId = activeChatPeer.id;
   const nextBlocked = !iBlockedPeer(peerId);
+  if(nextBlocked){
+    const peerName = activeChatPeer.name || 'this user';
+    if(!window.confirm(`Block ${peerName}?`)){ blockBusy = false; return; }
+  }
   if(!blocksMap[me.uid]) blocksMap[me.uid] = {};
   if(nextBlocked) blocksMap[me.uid][peerId] = true;
   else delete blocksMap[me.uid][peerId];
@@ -5188,6 +5306,7 @@ async function sendMessagePayloadToRoom(roomId, payload, failedLocalId = null){
   await rtdb.ref(`chats/${roomId}`).push(payload);
   if(failedLocalId && Array.isArray(failedMsgsByRoom[roomId])){
     failedMsgsByRoom[roomId] = failedMsgsByRoom[roomId].filter(x => x.id !== failedLocalId);
+    persistFailedMsgs();
   }
 }
 
@@ -5216,6 +5335,7 @@ $('#chatForm').onsubmit = async e => {
     await sendMessagePayloadToRoom(roomId, payload);
   }catch(_){
     failedMsgsByRoom[roomId] = [...(failedMsgsByRoom[roomId] || []), { ...payload, id: 'fail_' + Date.now(), _failed: true }];
+    persistFailedMsgs();
     if(activeChatRoomId === roomId) renderChatMessages(chatsMap[roomId] || {});
     toast('Message failed to send. Tap Retry.');
   }
@@ -5258,15 +5378,21 @@ $('#msgThread').onclick = async e => {
     const isFailed = delBtn.dataset.failed === '1';
     if(isFailed){
       failedMsgsByRoom[activeChatRoomId] = (failedMsgsByRoom[activeChatRoomId] || []).filter(x => x.id !== msgId);
+      persistFailedMsgs();
       renderChatMessages(chatsMap[activeChatRoomId] || {});
       toast('Message deleted');
       return;
     }
     if(rtdb){
+      const roomId = activeChatRoomId;
+      const bubble = delBtn.closest('.msg-bubble');
+      if(bubble) bubble.classList.add('msg-exit');
       try{
-        await rtdb.ref(`chats/${activeChatRoomId}/${msgId}`).remove();
-        toast('Message deleted');
+        await rtdb.ref(`chats/${roomId}/${msgId}`).remove();
+        if(chatsMap[roomId]) delete chatsMap[roomId][msgId];
+        toast('Message deleted for both');
       }catch(err){
+        if(bubble) bubble.classList.remove('msg-exit');
         toast('Failed to delete: ' + err.message);
       }
     }
