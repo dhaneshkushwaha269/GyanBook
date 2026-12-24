@@ -98,15 +98,14 @@ button{cursor:pointer;border:0;background:none}
 .sync-queue-pill.offline{background:#FEE2E2;color:#991B1B;border-color:#FECACA}
 .sync-queue-pill.offline .sync-queue-dot{background:#EF4444}
 
-/* Image-Only Synced Crossfade Banner Slider */
-.synced-slider{width:calc(100% + 20px);margin:0 -10px 20px;height:140px;position:relative;overflow:hidden;background:#E2E8F0;display:none}
+/* Smooth Fixed-Size Original-Quality Auto + Touch Banner Slider */
+.synced-slider{width:calc(100% + 20px);margin:0 -10px 20px;height:148px;position:relative;overflow:hidden;background:#E2E8F0;display:none;touch-action:pan-y;user-select:none}
 .synced-slider.has-slides{display:block}
-.synced-slide-item{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .65s ease;pointer-events:none;z-index:1}
-.synced-slide-item.on{opacity:1;pointer-events:auto;z-index:2}
-.synced-slide-item>img{width:100%;height:100%;object-fit:cover;display:block}
-.synced-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:4}
-.synced-dot{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.5);transition:width .25s ease,background .25s ease}
-.synced-dot.on{width:16px;background:#fff}
+.synced-track{display:flex;width:100%;height:100%;will-change:transform;transition:transform .52s cubic-bezier(.25,.8,.25,1)}
+.synced-slider.dragging .synced-track{transition:none}
+.synced-slide-item{position:relative;flex:0 0 100%;width:100%;height:100%;overflow:hidden;background:#E2E8F0}
+.synced-slide-item>img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;-webkit-user-drag:none;image-rendering:auto;transform:none;filter:none;opacity:1}
+
 
 .home-content{padding:0 0 16px}
 .time-label{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:4px}
@@ -346,7 +345,8 @@ button{cursor:pointer;border:0;background:none}
 .reel-cat-chip.on{background:#fff;color:#0B1115;font-weight:800;text-shadow:none}
 .reels-scroll{width:100%;height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
 .reel{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#0B1115;overflow:hidden}
-.reel>img{width:100%;height:100%;object-fit:cover;display:block;opacity:1;transition:none}
+.reel{display:flex;align-items:center;justify-content:center;background:#0B1115}
+.reel>img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;opacity:1;transition:none}
 .reel>img.ready{opacity:1}
 .reel .ov{position:absolute;inset:auto 76px calc(10px + env(safe-area-inset-bottom)) 0;padding:12px 14px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .reel .ov-author{display:flex;align-items:center;gap:8px}
@@ -370,7 +370,8 @@ button{cursor:pointer;border:0;background:none}
 .saved-reels-wrap,.shared-reel-wrap{flex:1;position:relative;width:100%;height:100%;min-height:0;padding:0;overflow:hidden}
 .saved-reels-scroll{width:100%;height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
 .saved-reels-scroll .reel,.shared-reel-wrap .reel{background:#0B1115;width:100%;height:100%}
-.saved-reels-scroll .reel>img,.shared-reel-wrap .reel>img{opacity:1}
+.saved-reels-scroll .reel,.shared-reel-wrap .reel{display:flex;align-items:center;justify-content:center;background:#0B1115}
+.saved-reels-scroll .reel>img,.shared-reel-wrap .reel>img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;opacity:1}
 .top-left-back-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:40;width:36px;height:36px;border-radius:50%;background:rgba(15,23,42,.55);backdrop-filter:blur(6px);color:#fff;display:grid;place-items:center;transition:transform .16s ease,background .18s ease}
 .top-left-back-btn:active{transform:scale(.94);background:rgba(15,23,42,.78)}
 .top-left-back-btn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -507,6 +508,25 @@ button{cursor:pointer;border:0;background:none}
 .chat-back-btn{width:34px;height:34px;border-radius:10px;background:#F0F4F8;display:grid;place-items:center;color:var(--ink);flex:none;transition:transform .16s ease,background .18s ease}
 .chat-back-btn:active{transform:scale(.94);background:#E2E8F0}
 .chat-back-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.chat-call-btn{width:34px;height:34px;border-radius:10px;background:#F0F4F8;display:grid;place-items:center;color:var(--teal);flex:none;transition:transform .16s ease,background .18s ease}
+.chat-call-btn:active{transform:scale(.92);background:#E2E8F0}
+.chat-call-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.chat-call-btn.calling{background:#DCFCE7;color:#15803D;box-shadow:0 0 0 2px rgba(21,128,61,.22)}
+#audioCallOverlay{position:fixed;inset:0;background:radial-gradient(120% 75% at 50% 0%,#1F7570 0%,#0F4C4A 65%,#082625 100%);color:#fff;z-index:160;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+#audioCallOverlay.on{display:flex;animation:fade .2s ease}
+.ac-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.ac-av{width:104px;height:104px;border-radius:50%;background:var(--purple);color:#fff;font-size:38px;font-weight:800;display:grid;place-items:center;overflow:hidden;border:3.5px solid rgba(255,255,255,.85);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.ac-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-name{font-size:24px;font-weight:800;letter-spacing:-.3px}
+.ac-status{font-size:14px;font-weight:700;color:#FDE68A;min-height:20px}
+.ac-controls{display:flex;align-items:center;justify-content:center;gap:18px;width:100%}
+.ac-btn{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .16s ease,background .18s ease}
+.ac-btn:active{transform:scale(.92)}
+.ac-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ac-btn.mute{background:rgba(255,255,255,.18)}
+.ac-btn.mute.on{background:#F59E0B;color:#1E1B4B}
+.ac-btn.accept{background:#16A34A}
+.ac-btn.decline,.ac-btn.hangup{background:#DC2626}
 .chat-av{width:38px;height:38px;border-radius:50%;background:var(--purple);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center;overflow:hidden;flex:none;border:2px solid #fff}
 .chat-av img{width:100%;height:100%;object-fit:cover;display:block}
 .chat-user-meta{min-width:0;flex:1}
@@ -1156,9 +1176,12 @@ input:checked + .slider:before{transform:translateX(22px)}
         </div>
       </div>
     </div>
-    <button class="chat-block-btn" id="chatBlockBtn" type="button" aria-label="Block user" title="Block">
-      <svg id="chatBlockIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
-    </button>
+    <div style="display:flex;align-items:center;gap:6px;flex:none">
+      <button class="chat-call-btn" id="chatAudioCallBtn" type="button" aria-label="Audio Call" title="Audio Call"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+      <button class="chat-block-btn" id="chatBlockBtn" type="button" aria-label="Block user" title="Block">
+        <svg id="chatBlockIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+      </button>
+    </div>
   </div>
   <div class="chat-block-banner" id="chatBlockBanner">This user is blocked. Unblock to send messages.</div>
   <div class="msg-thread" id="msgThread"></div>
@@ -1483,6 +1506,30 @@ input:checked + .slider:before{transform:translateX(22px)}
 </section>
 
 </div>
+<div id="audioCallOverlay" role="dialog" aria-modal="true" aria-label="Audio Call">
+  <audio id="remoteAudioEl" autoplay playsinline></audio>
+  <div class="ac-top">
+    <div class="ac-av" id="acPeerAv">U</div>
+    <div class="ac-name" id="acPeerName">User</div>
+    <div class="ac-status" id="acStatusText" aria-live="polite">Calling...</div>
+  </div>
+  <div class="ac-controls" id="acOutgoingControls">
+    <button class="ac-btn mute" id="acMuteBtn" type="button" aria-label="Mute microphone" title="Mute">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="ac-btn hangup" id="acHangupBtn" type="button" aria-label="End call" title="End call">
+      <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+    </button>
+  </div>
+  <div class="ac-controls" id="acIncomingControls" style="display:none">
+    <button class="ac-btn accept" id="acAcceptBtn" type="button" aria-label="Accept call" title="Accept">
+      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    </button>
+    <button class="ac-btn decline" id="acDeclineBtn" type="button" aria-label="Decline call" title="Decline">
+      <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+    </button>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1516,7 +1563,9 @@ const CACHE_KEYS = {
   LAST_UID: 'gb_cache_last_uid_v1',
   SYNC_QUEUE: 'gb_cache_sync_queue_v1',
   SEEN_REELS: 'gb_cache_seen_reels_v1',
-  FAILED_MSGS: 'gb_cache_failed_msgs_v1'
+  FAILED_MSGS: 'gb_cache_failed_msgs_v1',
+  AUDIO_CALL_CFG: 'gb_cache_audio_call_cfg_v1',
+  CALL_USAGE: 'gb_cache_call_usage_v1'
 };
 
 function readCache(key, fallback = null){
@@ -1745,7 +1794,7 @@ let activeSnapTab = 'foryou', activeChatPeer = null, activeChatRoomId = null, ch
 let appStarted = false, allReelSig = '', savedReelSig = '', bannerSig = '';
 let pendingDpFile = null, pendingDpPreviewUrl = '', tempGender = 'Male', selectedLang = 'en';
 let clockInterval = null, calYear = null, calMonth = null, lastDayKey = '';
-let activeSliderIdx = 0, sliderTimer = null;
+let activeSliderIdx = 0, sliderTimer = null, sliderJumping = false, sliderJumpTimer = null;
 let activeCommentReelId = null, activeMenuReelId = null, activeShareReelId = null, previousScreenId = 'main';
 let selectedShareUids = [], activeSharedReelObj = null;
 let editingDayKey = null, editingDayPresent = true;
@@ -2315,10 +2364,20 @@ function sanitizePublicPeer(raw, uid){
   const u = raw || {};
   const p = u.profile || {};
   const email = p.email || u.email || '';
+  let createdMs = 0;
+  if(u.createdAt){
+    if(typeof u.createdAt === 'number') createdMs = u.createdAt;
+    else if(typeof u.createdAt.toMillis === 'function') createdMs = u.createdAt.toMillis();
+    else {
+      const parsed = Date.parse(u.createdAt);
+      if(!isNaN(parsed)) createdMs = parsed;
+    }
+  }
   return {
     id: uid,
     name: p.name || u.name || (email ? email.split('@')[0] : 'Member'),
-    photo: p.dp || u.photo || ''
+    photo: p.dp || u.photo || '',
+    createdMs
   };
 }
 
@@ -2871,6 +2930,7 @@ function route(u){
   appStarted = false;
   subs.forEach(f=>{ try{f();}catch(e){} }); subs = [];
   detachAllRoomListeners();
+  detachIncomingCallListeners();
   try{
     if(rtdb){
       rtdb.ref('likes').off();
@@ -2929,32 +2989,156 @@ function getBannerImages(){
   return [...new Set(combined.filter(u => /^https?:\/\//i.test(u) || u.startsWith('data:image/')))];
 }
 
-function setBannerSlide(nextIdx){
+
+
+function updateSliderDots(realIdx, total){
+  const safe = ((realIdx % total) + total) % total;
+  $$('[data-synced-slider]').forEach(sl => {
+    sl.querySelectorAll('.synced-dot').forEach((dEl, i) => dEl.classList.toggle('on', i === safe));
+  });
+}
+
+function setBannerSlide(nextIdx, dragOffsetPx = 0, instant = false){
   const imgs = getBannerImages();
-  if(!imgs.length) return;
-  activeSliderIdx = ((nextIdx % imgs.length) + imgs.length) % imgs.length;
+  const total = imgs.length;
+  if(!total) return;
+
+  activeSliderIdx = nextIdx;
+  const displayIdx = total > 1 ? activeSliderIdx + 1 : 0; // +1 because index 0 is cloned last slide
 
   $$('[data-synced-slider]').forEach(sl => {
+    const track = sl.querySelector('.synced-track');
+    if(track){
+      if(instant) track.style.transition = 'none';
+      else track.style.transition = 'transform .52s cubic-bezier(.25,.8,.25,1)';
+      if(dragOffsetPx !== 0){
+        track.style.transform = `translate3d(calc(-${displayIdx * 100}% + ${dragOffsetPx}px), 0, 0)`;
+      } else {
+        track.style.transform = `translate3d(-${displayIdx * 100}%, 0, 0)`;
+      }
+      if(instant){
+        void track.offsetHeight;
+      }
+    }
     const slides = [...sl.querySelectorAll('.synced-slide-item')];
-    const dots = [...sl.querySelectorAll('.synced-dot')];
-    slides.forEach((sEl, i) => sEl.classList.toggle('on', i === activeSliderIdx));
-    dots.forEach((dEl, i) => dEl.classList.toggle('on', i === activeSliderIdx));
+    slides.forEach((sEl, i) => {
+      sEl.classList.toggle('on', i === displayIdx);
+    });
   });
+
+  updateSliderDots(activeSliderIdx, total);
+}
+
+function scheduleSeamlessReset(targetRealIdx){
+  clearTimeout(sliderJumpTimer);
+  sliderJumping = true;
+  sliderJumpTimer = setTimeout(() => {
+    setBannerSlide(targetRealIdx, 0, true);
+    sliderJumping = false;
+  }, 540);
 }
 
 function stopBannerSlider(){
   if(sliderTimer){ clearInterval(sliderTimer); sliderTimer = null; }
 }
 
+function advanceBannerForward(){
+  const imgs = getBannerImages();
+  const total = imgs.length;
+  if(total <= 1 || sliderJumping) return;
+
+  const next = activeSliderIdx + 1;
+  setBannerSlide(next, 0, false);
+
+  if(next >= total){
+    scheduleSeamlessReset(0);
+  }
+}
+
 function startBannerSlider(){
   stopBannerSlider();
   const imgs = getBannerImages();
   if(imgs.length <= 1) return;
-  sliderTimer = setInterval(() => {
-    const curImgs = getBannerImages();
-    if(curImgs.length <= 1) return stopBannerSlider();
-    setBannerSlide((activeSliderIdx + 1) % curImgs.length);
-  }, 3600);
+  sliderTimer = setInterval(advanceBannerForward, 3600);
+}
+
+function attachBannerSwipeEvents(sl){
+  if(!sl || sl.dataset.swipeBound === '1') return;
+  sl.dataset.swipeBound = '1';
+
+  let startX = 0, currentX = 0, isDragging = false, moved = false;
+
+  const onStart = (clientX) => {
+    const imgs = getBannerImages();
+    if(imgs.length <= 1 || sliderJumping) return;
+    isDragging = true;
+    moved = false;
+    startX = clientX;
+    currentX = clientX;
+    stopBannerSlider();
+    sl.classList.add('dragging');
+  };
+
+  const onMove = (clientX) => {
+    if(!isDragging) return;
+    currentX = clientX;
+    const dx = currentX - startX;
+    if(Math.abs(dx) > 6) moved = true;
+    setBannerSlide(activeSliderIdx, dx, true);
+  };
+
+  const onEnd = () => {
+    if(!isDragging) return;
+    isDragging = false;
+    sl.classList.remove('dragging');
+    const imgs = getBannerImages();
+    const total = imgs.length;
+    const dx = currentX - startX;
+    const threshold = Math.min(70, (sl.clientWidth || 300) * 0.18);
+
+    if(moved && Math.abs(dx) > threshold){
+      if(dx < 0){
+        advanceBannerForward();
+      } else {
+        const prev = activeSliderIdx - 1;
+        setBannerSlide(prev, 0, false);
+        if(prev < 0){
+          scheduleSeamlessReset(total - 1);
+        }
+      }
+    } else {
+      setBannerSlide(activeSliderIdx, 0, false);
+    }
+    startBannerSlider();
+  };
+
+  sl.addEventListener('touchstart', e => {
+    if(e.target.closest('.synced-dot')) return;
+    if(e.touches && e.touches[0]) onStart(e.touches[0].clientX);
+  }, { passive: true });
+
+  sl.addEventListener('touchmove', e => {
+    if(!isDragging) return;
+    if(e.touches && e.touches[0]) onMove(e.touches[0].clientX);
+  }, { passive: true });
+
+  sl.addEventListener('touchend', onEnd);
+  sl.addEventListener('touchcancel', onEnd);
+
+  sl.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'touch' || e.target.closest('.synced-dot')) return;
+    onStart(e.clientX);
+    sl.setPointerCapture?.(e.pointerId);
+  });
+  sl.addEventListener('pointermove', e => {
+    if(e.pointerType === 'touch' || !isDragging) return;
+    onMove(e.clientX);
+  });
+  sl.addEventListener('pointerup', e => {
+    if(e.pointerType === 'touch') return;
+    onEnd();
+  });
+  sl.addEventListener('pointercancel', onEnd);
 }
 
 function renderSyncedBanners(force = false){
@@ -2963,6 +3147,8 @@ function renderSyncedBanners(force = false){
   if(!imgs.length){
     bannerSig = '';
     activeSliderIdx = 0;
+    sliderJumping = false;
+    clearTimeout(sliderJumpTimer);
     stopBannerSlider();
     $$('[data-synced-slider]').forEach(sl => {
       sl.classList.remove('has-slides');
@@ -2973,24 +3159,38 @@ function renderSyncedBanners(force = false){
 
   if(force || sig !== bannerSig){
     bannerSig = sig;
-    if(activeSliderIdx >= imgs.length) activeSliderIdx = 0;
+    sliderJumping = false;
+    clearTimeout(sliderJumpTimer);
+    if(activeSliderIdx >= imgs.length || activeSliderIdx < 0) activeSliderIdx = 0;
 
-    const slidesHtml = imgs.map((src, i) =>
-      `<div class="synced-slide-item${i === activeSliderIdx ? ' on' : ''}"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.closest('.synced-slide-item').remove()"></div>`
-    ).join('');
+    // Preload original images into memory so there is NO black screen on loop
+    imgs.forEach(src => {
+      const pre = new Image();
+      pre.decoding = 'sync';
+      pre.src = src;
+    });
 
-    const dotsHtml = imgs.length > 1
-      ? `<div class="synced-dots">${imgs.map((_, i) => `<span class="synced-dot${i === activeSliderIdx ? ' on' : ''}"></span>`).join('')}</div>`
-      : '';
+    // Clone last at start and first at end for seamless infinite forward-only sliding
+    const loopImgs = imgs.length > 1
+      ? [imgs[imgs.length - 1], ...imgs, imgs[0]]
+      : imgs;
+
+    const trackHtml = `<div class="synced-track">${loopImgs.map(src =>
+      `<div class="synced-slide-item"><img src="${esc(src)}" alt="" decoding="sync" fetchpriority="high"></div>`
+    ).join('')}</div>`;
+
+    const dotsHtml = '';
 
     $$('[data-synced-slider]').forEach(sl => {
       sl.classList.add('has-slides');
-      sl.innerHTML = slidesHtml + dotsHtml;
+      sl.innerHTML = trackHtml;
+      attachBannerSwipeEvents(sl);
+
     });
     startBannerSlider();
   }
 
-  setBannerSlide(activeSliderIdx);
+  setBannerSlide(activeSliderIdx, 0, true);
 }
 
 function setupBannerSync(){
@@ -3003,16 +3203,6 @@ function setupBannerSync(){
     }catch(e){}
   }
 }
-
-$$('[data-synced-slider]').forEach(sl => {
-  sl.onclick = () => {
-    const imgs = getBannerImages();
-    if(imgs.length > 1){
-      setBannerSlide(activeSliderIdx + 1);
-      startBannerSlider();
-    }
-  };
-});
 
 /* ---------- 3D TIC TAC TOE ---------- */
 function playTttTone(type){
@@ -4927,7 +5117,7 @@ function setupPresenceAndChats(){
     rtdb.ref('presence').on('value', snap => {
       onlineUsersMap = snap.val() || {};
       updateOnlineCounts();
-      if(activeSnapTab === 'online') renderSnapList();
+      renderSnapList();
       if(activeChatPeer) syncChatHeaderAndBlockUI();
       if(activeShareReelId) renderShareUsersList();
     });
@@ -4972,10 +5162,22 @@ function renderSnapList(){
 
   const enriched = filtered.map(u => ({
     user: u,
-    meta: getPeerChatMeta(u.id)
-  })).sort((a,b) => {
+    meta: getPeerChatMeta(u.id),
+    online: isUserOnline(u.id),
+    lastSeen: (onlineUsersMap[u.id]?.lastSeen) || 0,
+    createdMs: u.createdMs || 0
+  })).sort((a, b) => {
+    // 1. Unread / new incoming messages always first
     if(a.meta.hasNew !== b.meta.hasNew) return a.meta.hasNew ? -1 : 1;
-    return (b.meta.latestTs || 0) - (a.meta.latestTs || 0);
+    // 2. Latest active chat messages next
+    if((a.meta.latestTs || 0) !== (b.meta.latestTs || 0)){
+      return (b.meta.latestTs || 0) - (a.meta.latestTs || 0);
+    }
+    // 3. Currently online users before offline users
+    if(a.online !== b.online) return a.online ? -1 : 1;
+    // 4. Newer users first, older offline users last
+    if(a.createdMs !== b.createdMs) return b.createdMs - a.createdMs;
+    return (b.lastSeen || 0) - (a.lastSeen || 0);
   });
 
   if(!enriched.length){
@@ -5295,6 +5497,537 @@ async function exitChatPageAndClearSeen(){
 }
 
 $('#chatBackBtn').onclick = exitChatPageAndClearSeen;
+/* ---------- 100% WEBRTC + FIREBASE RTDB AUDIO CALLING ---------- */
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
+  ]
+};
+
+let callState = {
+  active: false,
+  callId: null,
+  roomId: null,
+  peerId: null,
+  peerName: '',
+  peerPhoto: '',
+  isCaller: false,
+  muted: false,
+  pc: null,
+  localStream: null,
+  callRef: null,
+  candidatesRef: null,
+  pendingCandidates: [],
+  remoteDescSet: false,
+  timerInterval: null,
+  connectedAt: 0
+};
+let incomingCallWatcherRef = null;
+let handledIncomingCallId = null;
+let audioCallConfig = readCache(CACHE_KEYS.AUDIO_CALL_CFG, {
+  enabled: true,
+  trackUsage: true,
+  dailyLimitMins: 60,
+  monthlyLimitMins: 600,
+  maxCallMins: 30,
+  ringTimeoutSec: 40
+});
+let callUsageCache = readCache(CACHE_KEYS.CALL_USAGE, {});
+let callMaxDurationTimer = null;
+let callConnectedAtMs = 0;
+
+function getTodayUsageKey(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function getMonthUsageKey(){
+  return getTodayUsageKey().slice(0, 7);
+}
+function applyAudioCallConfigPayload(cfg){
+  if(!cfg || typeof cfg !== 'object') return;
+  audioCallConfig = {
+    enabled: cfg.enabled !== false,
+    trackUsage: cfg.trackUsage !== false,
+    dailyLimitMins: Math.max(0, parseInt(cfg.dailyLimitMins, 10) || 0),
+    monthlyLimitMins: Math.max(0, parseInt(cfg.monthlyLimitMins, 10) || 0),
+    maxCallMins: Math.max(1, parseInt(cfg.maxCallMins, 10) || 30),
+    ringTimeoutSec: Math.max(10, parseInt(cfg.ringTimeoutSec, 10) || 40)
+  };
+  writeCache(CACHE_KEYS.AUDIO_CALL_CFG, audioCallConfig);
+  const callBtn = $('#chatAudioCallBtn');
+  if(callBtn){
+    callBtn.style.opacity = audioCallConfig.enabled === false ? '0.45' : '1';
+    callBtn.title = audioCallConfig.enabled === false ? 'Audio call disabled by Admin' : 'Audio Call';
+  }
+}
+function setupAudioCallConfigSync(){
+  applyAudioCallConfigPayload(audioCallConfig);
+  if(rtdb){
+    try{
+      rtdb.ref('appConfig/audioCall').on('value', snap => {
+        if(snap.exists()) applyAudioCallConfigPayload(snap.val());
+      });
+    }catch(_){}
+  }
+  if(db){
+    try{
+      subs.push(db.collection('appConfig').doc('audioCall').onSnapshot(doc => {
+        if(doc && doc.exists) applyAudioCallConfigPayload(doc.data());
+      }, () => {}));
+    }catch(_){}
+  }
+}
+function getUserCallUsageMins(uid){
+  if(!uid) return { dailyMins: 0, monthlyMins: 0 };
+  const dayKey = getTodayUsageKey();
+  const monthKey = getMonthUsageKey();
+  const u = callUsageCache[uid] || {};
+  const dailySec = Number(u.days?.[dayKey] || 0);
+  const monthlySec = Number(u.months?.[monthKey] || 0);
+  return { dailyMins: dailySec / 60, monthlyMins: monthlySec / 60 };
+}
+function canPlaceOrReceiveAudioCall(peerUid){
+  if(audioCallConfig.enabled === false){
+    return { ok: false, reason: 'Audio call is disabled by Admin' };
+  }
+  if(audioCallConfig.trackUsage !== false && me){
+    const usage = getUserCallUsageMins(me.uid);
+    if(audioCallConfig.dailyLimitMins > 0 && usage.dailyMins >= audioCallConfig.dailyLimitMins){
+      return { ok: false, reason: `Daily call limit (${audioCallConfig.dailyLimitMins}m) reached` };
+    }
+    if(audioCallConfig.monthlyLimitMins > 0 && usage.monthlyMins >= audioCallConfig.monthlyLimitMins){
+      return { ok: false, reason: `Monthly call limit (${audioCallConfig.monthlyLimitMins}m) reached` };
+    }
+  }
+  if(peerUid && isChatBlocked(peerUid)){
+    return { ok: false, reason: 'Cannot call a blocked user' };
+  }
+  return { ok: true };
+}
+async function recordCallUsageAndLog(statusLabel){
+  if(!me || !callState.callId) return;
+  const durationSec = callConnectedAtMs > 0 ? Math.max(1, Math.round((Date.now() - callConnectedAtMs) / 1000)) : 0;
+  callConnectedAtMs = 0;
+  if(callMaxDurationTimer){ clearTimeout(callMaxDurationTimer); callMaxDurationTimer = null; }
+  if(!rtdb) return;
+
+  const callerName = callState.isCaller
+    ? (userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member')
+    : (callState.peerName || 'Member');
+  const calleeName = callState.isCaller
+    ? (callState.peerName || 'Member')
+    : (userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member');
+  const callerId = callState.isCaller ? me.uid : callState.peerId;
+  const calleeId = callState.isCaller ? callState.peerId : me.uid;
+
+  try{
+    await rtdb.ref(`callLogs/${callState.callId}`).set({
+      callId: callState.callId,
+      roomId: callState.roomId || '',
+      callerId,
+      callerName,
+      calleeId,
+      calleeName,
+      durationSec,
+      status: statusLabel || 'ended',
+      ts: Date.now()
+    });
+  }catch(_){}
+
+  if(audioCallConfig.trackUsage !== false && durationSec > 0){
+    const dayKey = getTodayUsageKey();
+    const monthKey = getMonthUsageKey();
+    const uids = [me.uid, callState.peerId].filter(Boolean);
+    for(const uid of uids){
+      try{
+        const dayRef = rtdb.ref(`callUsage/${uid}/days/${dayKey}`);
+        const monthRef = rtdb.ref(`callUsage/${uid}/months/${monthKey}`);
+        await dayRef.transaction(cur => (Number(cur) || 0) + durationSec);
+        await monthRef.transaction(cur => (Number(cur) || 0) + durationSec);
+      }catch(_){}
+    }
+  }
+}
+
+function formatCallDuration(ms){
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function updateAudioCallOverlay(peerName, peerPhoto, statusText, isIncoming){
+  $('#acPeerName').textContent = peerName || 'User';
+  $('#acPeerAv').innerHTML = peerPhoto
+    ? `<img src="${esc(peerPhoto)}" alt="">`
+    : esc((peerName || 'U')[0].toUpperCase());
+  $('#acStatusText').textContent = statusText;
+  $('#acOutgoingControls').style.display = isIncoming ? 'none' : 'flex';
+  $('#acIncomingControls').style.display = isIncoming ? 'flex' : 'none';
+  $('#audioCallOverlay').classList.add('on');
+  $('#chatAudioCallBtn')?.classList.toggle('calling', !isIncoming);
+}
+
+function hideAudioCallOverlay(){
+  $('#audioCallOverlay').classList.remove('on');
+  $('#chatAudioCallBtn')?.classList.remove('calling');
+  $('#acMuteBtn').classList.remove('on');
+}
+
+function stopCallTimer(){
+  if(callState.timerInterval){
+    clearInterval(callState.timerInterval);
+    callState.timerInterval = null;
+  }
+  callState.connectedAt = 0;
+}
+
+function startCallTimer(){
+  stopCallTimer();
+  callState.connectedAt = Date.now();
+  callConnectedAtMs = callState.connectedAt;
+  if(callMaxDurationTimer) clearTimeout(callMaxDurationTimer);
+  const maxMs = Math.max(1, audioCallConfig.maxCallMins || 30) * 60 * 1000;
+  callMaxDurationTimer = setTimeout(() => {
+    if(callState.active){
+      toast(`Call limit (${audioCallConfig.maxCallMins}m) reached`);
+      cleanupAudioCall(true, 'ended');
+    }
+  }, maxMs);
+  callState.timerInterval = setInterval(() => {
+    if(!callState.active) return;
+    $('#acStatusText').textContent = formatCallDuration(Date.now() - callState.connectedAt);
+  }, 1000);
+}
+
+async function cleanupAudioCall(notifyRemote = false, nextStatus = 'ended'){
+  if(callState.active && callState.callId){
+    await recordCallUsageAndLog(nextStatus);
+  }
+  const { roomId, callId, pc, localStream, callRef, candidatesRef } = callState;
+  stopCallTimer();
+  if(callRef){ try{ callRef.off(); }catch(_){} }
+  if(candidatesRef){ try{ candidatesRef.off(); }catch(_){} }
+  if(pc){
+    try{ pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; pc.close(); }catch(_){}
+  }
+  if(localStream){
+    try{ localStream.getTracks().forEach(t => t.stop()); }catch(_){}
+  }
+  const remoteAudio = $('#remoteAudioEl');
+  if(remoteAudio) remoteAudio.srcObject = null;
+
+  if(notifyRemote && rtdb && roomId && callId){
+    try{
+      await rtdb.ref(`calls/${roomId}/${callId}`).update({ status: nextStatus, endedAt: Date.now() });
+    }catch(_){}
+  }
+
+  callState = {
+    active: false,
+    callId: null,
+    roomId: null,
+    peerId: null,
+    peerName: '',
+    peerPhoto: '',
+    isCaller: false,
+    muted: false,
+    pc: null,
+    localStream: null,
+    callRef: null,
+    candidatesRef: null,
+    pendingCandidates: [],
+    remoteDescSet: false,
+    timerInterval: null,
+    connectedAt: 0
+  };
+  hideAudioCallOverlay();
+}
+
+async function acquireLocalAudio(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    throw new Error('Microphone not supported on this browser');
+  }
+  return await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    video: false
+  });
+}
+
+function createPeerConnection(roomId, callId, localRole, remoteRole){
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  callState.pc = pc;
+
+  if(callState.localStream){
+    callState.localStream.getTracks().forEach(track => pc.addTrack(track, callState.localStream));
+  }
+
+  pc.ontrack = event => {
+    const remoteAudio = $('#remoteAudioEl');
+    if(remoteAudio){
+      if(event.streams && event.streams[0]){
+        remoteAudio.srcObject = event.streams[0];
+      } else {
+        const ms = remoteAudio.srcObject || new MediaStream();
+        ms.addTrack(event.track);
+        remoteAudio.srcObject = ms;
+      }
+      remoteAudio.play().catch(()=>{});
+    }
+  };
+
+  pc.onicecandidate = event => {
+    if(event.candidate && rtdb){
+      rtdb.ref(`calls/${roomId}/${callId}/candidates/${localRole}`).push(event.candidate.toJSON()).catch(()=>{});
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if(pc.connectionState === 'connected'){
+      startCallTimer();
+    } else if(pc.connectionState === 'failed' || pc.connectionState === 'disconnected'){
+      toast('Audio call disconnected');
+      cleanupAudioCall(false, 'ended');
+    }
+  };
+
+  const candRef = rtdb.ref(`calls/${roomId}/${callId}/candidates/${remoteRole}`);
+  callState.candidatesRef = candRef;
+  candRef.on('child_added', async snap => {
+    const candData = snap.val();
+    if(!candData || !callState.pc) return;
+    const ice = new RTCIceCandidate(candData);
+    if(callState.remoteDescSet){
+      await callState.pc.addIceCandidate(ice).catch(()=>{});
+    } else {
+      callState.pendingCandidates.push(ice);
+    }
+  });
+
+  return pc;
+}
+
+async function flushPendingCandidates(){
+  if(!callState.pc || !callState.remoteDescSet) return;
+  const list = callState.pendingCandidates.splice(0);
+  for(const ice of list){
+    await callState.pc.addIceCandidate(ice).catch(()=>{});
+  }
+}
+
+async function startOutgoingAudioCall(){
+  if(!me || !activeChatPeer || !rtdb) return toast('Audio call requires Realtime Database');
+  if(callState.active) return toast('Call already in progress');
+  const check = canPlaceOrReceiveAudioCall(activeChatPeer.id);
+  if(!check.ok) return toast(check.reason);
+
+  const peerId = activeChatPeer.id;
+  const peerName = activeChatPeer.name || 'User';
+  const peerPhoto = activeChatPeer.photo || '';
+  const roomId = getChatRoomId(me.uid, peerId);
+  const callRef = rtdb.ref(`calls/${roomId}`).push();
+  const callId = callRef.key;
+
+  callState = {
+    active: true,
+    callId,
+    roomId,
+    peerId,
+    peerName,
+    peerPhoto,
+    isCaller: true,
+    muted: false,
+    pc: null,
+    localStream: null,
+    callRef,
+    candidatesRef: null,
+    pendingCandidates: [],
+    remoteDescSet: false,
+    timerInterval: null,
+    connectedAt: 0
+  };
+  updateAudioCallOverlay(peerName, peerPhoto, 'Requesting mic...', false);
+
+  try{
+    const stream = await acquireLocalAudio();
+    callState.localStream = stream;
+    const pc = createPeerConnection(roomId, callId, 'caller', 'callee');
+    const offer = await pc.createOffer({ offerToReceiveAudio: true });
+    await pc.setLocalDescription(offer);
+
+    const callerName = userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member';
+    const callerPhoto = userProfile.photo || me.photoURL || '';
+    await callRef.set({
+      callerId: me.uid,
+      callerName,
+      callerPhoto,
+      calleeId: peerId,
+      status: 'ringing',
+      offer: { type: offer.type, sdp: offer.sdp },
+      createdAt: Date.now()
+    });
+
+    try{ callRef.onDisconnect().update({ status: 'ended', endedAt: Date.now() }).catch(()=>{}); }catch(_){}
+    clearTimeout(callTimeoutTimer);
+    callTimeoutTimer = setTimeout(() => {
+      if(callState.active && callState.callId === callId && !callState.remoteDescSet){
+        toast('No answer');
+        cleanupAudioCall(true, 'ended');
+      }
+    }, (audioCallConfig.ringTimeoutSec || 40) * 1000);
+    updateAudioCallOverlay(peerName, peerPhoto, 'Ringing...', false);
+
+    callRef.on('value', async snap => {
+      const data = snap.val();
+      if(!data || !callState.active) return;
+      if(data.status === 'declined'){
+        toast(`${peerName} declined the call`);
+        cleanupAudioCall(false, 'declined');
+        return;
+      }
+      if(data.status === 'ended'){
+        toast('Call ended');
+        cleanupAudioCall(false, 'ended');
+        return;
+      }
+      if(data.answer && callState.pc && !callState.remoteDescSet){
+        await callState.pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(()=>{});
+        callState.remoteDescSet = true;
+        await flushPendingCandidates();
+        updateAudioCallOverlay(peerName, peerPhoto, 'Connecting...', false);
+      }
+    });
+  }catch(err){
+    toast('Mic error: ' + (err.message || 'Permission denied'));
+    cleanupAudioCall(false, 'ended');
+  }
+}
+
+async function acceptIncomingAudioCall(){
+  if(!me || !rtdb || !callState.active || callState.isCaller) return;
+  const { roomId, callId, peerName, peerPhoto, callRef } = callState;
+  updateAudioCallOverlay(peerName, peerPhoto, 'Connecting...', false);
+
+  try{
+    const snap = await callRef.once('value');
+    const data = snap.val();
+    if(!data || !data.offer){
+      toast('Call expired');
+      return cleanupAudioCall(false, 'ended');
+    }
+
+    const stream = await acquireLocalAudio();
+    callState.localStream = stream;
+    const pc = createPeerConnection(roomId, callId, 'callee', 'caller');
+    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+    callState.remoteDescSet = true;
+    await flushPendingCandidates();
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await callRef.update({
+      status: 'connected',
+      answer: { type: answer.type, sdp: answer.sdp },
+      answeredAt: Date.now()
+    });
+
+    callRef.on('value', s => {
+      const cur = s.val();
+      if(!cur || !callState.active) return;
+      if(cur.status === 'ended'){
+        toast('Call ended');
+        cleanupAudioCall(false, 'ended');
+      }
+    });
+  }catch(err){
+    toast('Mic error: ' + (err.message || 'Permission denied'));
+    cleanupAudioCall(true, 'declined');
+  }
+}
+
+let incomingCallRoomRefs = [];
+let callTimeoutTimer = null;
+
+function detachIncomingCallListeners(){
+  if(incomingCallWatcherRef){
+    try{ incomingCallWatcherRef.off(); }catch(_){}
+    incomingCallWatcherRef = null;
+  }
+  incomingCallRoomRefs.forEach(r => { try{ r.off(); }catch(_){} });
+  incomingCallRoomRefs = [];
+  if(callTimeoutTimer){ clearTimeout(callTimeoutTimer); callTimeoutTimer = null; }
+}
+
+function setupIncomingAudioCallListener(){
+  if(!rtdb || !me) return;
+  detachIncomingCallListeners();
+  incomingCallWatcherRef = rtdb.ref('calls');
+  incomingCallWatcherRef.on('child_added', roomSnap => {
+    const roomId = roomSnap.key;
+    if(!isUserParticipantInRoom(roomId, me.uid)) return;
+    const rRef = rtdb.ref(`calls/${roomId}`).limitToLast(1);
+    incomingCallRoomRefs.push(rRef);
+    rRef.on('child_added', callSnap => {
+      const data = callSnap.val();
+      const callId = callSnap.key;
+      if(!data || !callId) return;
+      if(data.calleeId !== me.uid || data.status !== 'ringing') return;
+      if(audioCallConfig.enabled === false) return;
+      if(Date.now() - (data.createdAt || 0) > ((audioCallConfig.ringTimeoutSec || 40) + 20) * 1000) return;
+      if(handledIncomingCallId === callId || callState.active) return;
+      if(isChatBlocked(data.callerId)) return;
+
+      handledIncomingCallId = callId;
+      const callerPeer = allUsers.find(u => u.id === data.callerId) || {
+        id: data.callerId,
+        name: data.callerName || 'Member',
+        photo: data.callerPhoto || ''
+      };
+      const cRef = rtdb.ref(`calls/${roomId}/${callId}`);
+      callState = {
+        active: true,
+        callId,
+        roomId,
+        peerId: data.callerId,
+        peerName: callerPeer.name,
+        peerPhoto: callerPeer.photo,
+        isCaller: false,
+        muted: false,
+        pc: null,
+        localStream: null,
+        callRef: cRef,
+        candidatesRef: null,
+        pendingCandidates: [],
+        remoteDescSet: false,
+        timerInterval: null,
+        connectedAt: 0
+      };
+      cRef.on('value', s => {
+        const cur = s.val();
+        if(!cur || !callState.active || callState.callId !== callId) return;
+        if(cur.status === 'ended'){
+          toast('Caller ended the call');
+          cleanupAudioCall(false, 'ended');
+        }
+      });
+      updateAudioCallOverlay(callerPeer.name, callerPeer.photo, 'Incoming audio call...', true);
+    });
+  });
+}
+
+$('#chatAudioCallBtn').onclick = startOutgoingAudioCall;
+$('#acMuteBtn').onclick = () => {
+  if(!callState.localStream) return;
+  callState.muted = !callState.muted;
+  callState.localStream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; });
+  $('#acMuteBtn').classList.toggle('on', callState.muted);
+  toast(callState.muted ? 'Microphone muted' : 'Microphone unmuted');
+};
+$('#acHangupBtn').onclick = () => cleanupAudioCall(true, 'ended');
+$('#acAcceptBtn').onclick = acceptIncomingAudioCall;
+$('#acDeclineBtn').onclick = () => cleanupAudioCall(true, 'declined');
 window.addEventListener('pagehide', () => {
   if(activeChatRoomId){
     setMyTypingStatus(false);
@@ -5580,6 +6313,7 @@ function startApp(){
   startClockLoop();
   setupBannerSync();
   updateOnlineCounts();
+  setupAudioCallConfigSync();
   setupPresenceAndChats();
 
   try{
@@ -6051,7 +6785,15 @@ function closeFullscreen(){
 
 $('#reelMenuBackdrop').onclick = closeReelMenuSheet;
 $('#fsCloseBtn').onclick = closeFullscreen;
-document.addEventListener('keydown', e => { if(e.key === 'Escape') closeFullscreen(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(callState.active){
+      cleanupAudioCall(true, callState.isCaller ? 'ended' : 'declined');
+      return;
+    }
+    closeFullscreen();
+  }
+});
 
 $('#rmFullscreenBtn').onclick = () => {
   const id = activeMenuReelId;
@@ -6155,9 +6897,9 @@ function fillProfile(){
   if(!me) return;
   const name = userProfile.name || me.displayName || 'Member';
   const photo = userProfile.photo || me.photoURL || '';
-  $('#pCover').style.backgroundImage = photo ? `url("${photo.replace(/"/g,'')}")` : '';
+  $('#pCover').style.backgroundImage = photo ? `url("${encodeURI(photo).replace(/"/g,'%22')}")` : '';
 
-  $('#pAv').innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : `<span id="pAvTxt" style="font-size:34px;font-weight:800">${esc(name[0].toUpperCase())}</span>`;
+  $('#pAv').innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : `<span class="p-av-fallback" style="font-size:34px;font-weight:800">${esc(name[0].toUpperCase())}</span>`;
 
   $('#pNameH').textContent = name;
   $('#pWork').textContent = userProfile.workName || 'Add Work Name';
@@ -6466,6 +7208,7 @@ $('#saveDutyBtn').onclick = async () => {
 
 $('#mLogoutBtn').onclick = async () => {
   try {
+    if(callState.active) await cleanupAudioCall(true, 'ended');
     if(activeChatRoomId) await cleanupSeenMessagesInRoom(activeChatRoomId);
     if(me && rtdb) await rtdb.ref(`presence/${me.uid}`).set({ online: false, lastSeen: Date.now() }).catch(()=>{});
     clearUserSessionCache();
