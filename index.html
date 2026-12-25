@@ -1165,7 +1165,13 @@ input:checked + .slider:before{transform:translateX(22px)}
         </div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex:none">
+    <div style="display:flex;align-items:center;gap:5px;flex:none">
+      <button class="chat-block-btn" id="chatTttBtn" type="button" aria-label="Tic Tac Toe" title="Tic Tac Toe">
+        <svg viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+      </button>
+      <button class="chat-block-btn" id="chatGutiBtn" type="button" aria-label="16 Guti" title="16 Guti">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16M4 4l16 16M20 4L4 20"/></svg>
+      </button>
       <button class="chat-block-btn" id="chatBlockBtn" type="button" aria-label="Block user" title="Block">
         <svg id="chatBlockIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
       </button>
@@ -1494,6 +1500,19 @@ input:checked + .slider:before{transform:translateX(22px)}
 </section>
 
 </div>
+<!-- REALTIME GAME INVITE POP-UP -->
+<div id="gameInviteBackdrop" role="dialog" aria-modal="true" aria-label="Game Invite" style="position:fixed;inset:0;background:rgba(2,6,23,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:115">
+  <div class="ttt-result-card">
+    <span class="ttt-res-tag" id="gameInviteTag">Game Request</span>
+    <h3 id="gameInviteTitle">Game Challenge</h3>
+    <p id="gameInviteSub">wants to play with you.</p>
+    <div class="ttt-res-actions">
+      <button class="ttt-res-btn cancel" id="gameInviteCancelBtn" type="button">Cancel</button>
+      <button class="ttt-res-btn newgame" id="gameInviteAcceptBtn" type="button">Accept</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3613,10 +3632,20 @@ function scheduleAiTurnIfNeeded(){
 $('#tttGrid').onclick = e => {
   const cell = e.target.closest('.ttt-cell');
   if(!cell || tttOver || tttAiThinking) return;
-  if(tttMode === 'ai' && tttTurn !== 'X') return;
   const idx = parseInt(cell.dataset.idx, 10);
   if(isNaN(idx) || tttBoard[idx] !== '') return;
 
+  if(tttMode === 'online'){
+    if(tttTurn !== rtGameRole || !rtGameRef) return;
+    tttBoard[idx] = rtGameRole;
+    playTttTone(rtGameRole);
+    const res = checkTttOutcome(tttBoard);
+    const nextTurn = rtGameRole === 'O' ? 'Y' : 'O';
+    rtGameRef.set({ board: tttBoard, turn: nextTurn, over: Boolean(res), ts: Date.now() }).catch(()=>{});
+    return;
+  }
+
+  if(tttMode === 'ai' && tttTurn !== 'X') return;
   const moved = applyTttMove(idx, tttTurn);
   if(moved && tttMode === 'ai' && !tttOver && tttTurn === 'O'){
     scheduleAiTurnIfNeeded();
@@ -4733,31 +4762,35 @@ function renderPaymentSlipCard(){
   const empName = userProfile.name || me?.displayName || 'Employee';
   const empId = userProfile.userId || 'EMP-001';
 
+  const isHi = selectedLang === 'hi';
+  const prevLabelHi = isHi
+    ? new Date(prevInfo.year, prevInfo.month, 1).toLocaleDateString('hi-IN', { month: 'long', year: 'numeric' })
+    : prevInfo.label;
   container.innerHTML = `
     <div class="pay-slip-card">
       <div class="ps-banner">
         <div class="ps-banner-left">
-          <small>Previous Month Payment Slip</small>
-          <b>${esc(prevInfo.label)}</b>
+          <small>${isHi ? HINDI_HOME_DUTY.slipTitle : 'Previous Month Payment Slip'}</small>
+          <b>${esc(prevLabelHi)}</b>
         </div>
-        <span class="ps-badge">Pay Statement</span>
+        <span class="ps-badge">${isHi ? HINDI_HOME_DUTY.slipBadge : 'Pay Statement'}</span>
       </div>
       <div class="ps-emp-strip">
-        <div class="ps-emp-item"><small>Employee Name</small><b>${esc(empName)}</b></div>
-        <div class="ps-emp-item"><small>Employee ID</small><b>${esc(empId)}</b></div>
+        <div class="ps-emp-item"><small>${isHi ? HINDI_HOME_DUTY.empName : 'Employee Name'}</small><b>${esc(empName)}</b></div>
+        <div class="ps-emp-item"><small>${isHi ? HINDI_HOME_DUTY.empId : 'Employee ID'}</small><b>${esc(empId)}</b></div>
       </div>
       <table class="ps-table">
         <thead>
-          <tr><th>Particulars</th><th>Amount</th></tr>
+          <tr><th>${isHi ? HINDI_HOME_DUTY.particulars : 'Particulars'}</th><th>${isHi ? HINDI_HOME_DUTY.amount : 'Amount'}</th></tr>
         </thead>
         <tbody>
-          <tr><td>Duty (${dutyCount} days • ${formatHm(dutyMins)})</td><td>₹${dutyAmt}</td></tr>
-          <tr><td>Overtime (${formatHm(otMins)})</td><td>+₹${otAmt}</td></tr>
-          <tr class="ded"><td>Advance Deduction</td><td>-₹${Math.round(advAmt)}</td></tr>
+          <tr><td>${isHi ? `${HINDI_HOME_DUTY.dutyRowPrefix} (${dutyCount} ${HINDI_HOME_DUTY.daysWord} • ${formatHm(dutyMins)})` : `Duty (${dutyCount} days • ${formatHm(dutyMins)})`}</td><td>₹${dutyAmt}</td></tr>
+          <tr><td>${isHi ? `${HINDI_HOME_DUTY.otRow} (${formatHm(otMins)})` : `Overtime (${formatHm(otMins)})`}</td><td>+₹${otAmt}</td></tr>
+          <tr class="ded"><td>${isHi ? HINDI_HOME_DUTY.advRow : 'Advance Deduction'}</td><td>-₹${Math.round(advAmt)}</td></tr>
         </tbody>
       </table>
       <div class="ps-net-bar">
-        <span>Net Payable Amount</span>
+        <span>${isHi ? HINDI_HOME_DUTY.netPayable : 'Net Payable Amount'}</span>
         <b>₹${netPay}</b>
       </div>
     </div>
@@ -4946,7 +4979,10 @@ function renderCalendar(year, month) {
   const todayDate = now.getDate();
   const unlocked = hasDutyDetailsSubmitted();
 
-  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const isHi = selectedLang === 'hi';
+  const monthNames = isHi
+    ? ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर']
+    : ['January','February','March','April','May','June','July','August','September','October','November','December'];
   $('#calMonthTitle').textContent = `${monthNames[month]} ${year}`;
 
   const firstDayMon = (new Date(year, month, 1).getDay() + 6) % 7;
@@ -5292,6 +5328,7 @@ function setupPresenceAndChats(){
     });
 
     syncMyUserRoomsFromUsersList();
+    attachIncomingGameInviteListener();
 
     rtdb.ref('blocks').on('value', snap => {
       blocksMap = snap.val() || {};
@@ -5556,9 +5593,10 @@ function renderChatMessages(msgsObj){
     }
   });
 
+  const lastAddedIsMine = addedNew && list.length > 0 && list[list.length - 1].senderId === me.uid;
   if(isInitialRender){
     thread.scrollTop = thread.scrollHeight;
-  } else if(addedNew && nearBottom){
+  } else if(addedNew && (nearBottom || lastAddedIsMine)){
     thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
   }
 }
@@ -5795,17 +5833,59 @@ const HINDI_HOME_DUTY = {
   otThisMonth: 'इस माह ओटी',
   legendPresent: 'उपस्थित',
   legendOt: 'ओटी / अतिरिक्त',
+  setupPending: 'ड्यूटी विवरण बाकी है',
+  setupSub: 'चेक इन, ओटी समय और तारीख एडिट के लिए पहले ड्यूटी विवरण सेव करें।',
+  openBtn: 'खोलें',
   dutyTitle: 'ड्यूटी विवरण',
   dutyDays: 'मासिक ड्यूटी दिन (नियम आधार)',
   dutySalary: 'मासिक वेतन (₹)',
   dutyTimeIn: 'ड्यूटी समय: इन',
   dutyTimeOut: 'ड्यूटी समय: आउट',
+  lunchTitle: 'लंच राशि',
+  lunchOn: 'चालू - पूरे घंटे गिने जाएंगे',
+  lunchOff: 'बंद - लंच घंटे कटेंगे',
+  lunchDesc: 'चालू: पूरी शिफ्ट के घंटे गिने जाएंगे। बंद: लंच के घंटे कटेंगे।',
   lunchHours: 'लंच समय (घंटे)',
-  save: 'सेव करें'
+  countedPrefix: 'गिने गए ड्यूटी घंटे',
+  ratesTitle: 'पुष्ट दैनिक और प्रति घंटा दरें (बदली जा सकती हैं)',
+  rateDaily: 'दैनिक ड्यूटी राशि (₹)',
+  rateHour: 'घंटे की राशि (₹)',
+  rateMin: 'मिनट की राशि (₹)',
+  rateOt: 'ओटी दर (₹ / घंटा)',
+  save: 'सेव करें',
+  slipTitle: 'पिछले माह की वेतन पर्ची',
+  slipBadge: 'वेतन विवरण',
+  empName: 'कर्मचारी का नाम',
+  empId: 'कर्मचारी आईडी',
+  particulars: 'विवरण',
+  amount: 'राशि',
+  dutyRowPrefix: 'ड्यूटी',
+  daysWord: 'दिन',
+  otRow: 'ओटी (अतिरिक्त समय)',
+  advRow: 'एडवांस कटौती',
+  netPayable: 'कुल देय राशि'
+};
+
+const HOME_DUTY_EN_LABELS = {
+  setupPending: 'Duty Details Pending',
+  setupSub: 'Submit Duty Details first to unlock Check In, OT Time & date edits.',
+  openBtn: 'Open',
+  lunchTitle: 'Lunch Amount',
+  lunchDesc: 'ON: Full shift hours count. OFF: Lunch hours cut.',
+  ratesTitle: 'CONFIRMED DAILY & HOURLY RATES (EDITABLE)',
+  rateDaily: 'Daily Duty Amount (₹)',
+  rateHour: 'Hours Amount (₹)',
+  rateMin: 'Minutes Amount (₹)',
+  rateOt: 'OT Rate (₹ / Hr)',
+  dutyDays: 'Monthly Duty Days (Rule Base)',
+  dutySalary: 'Monthly Salary (₹)',
+  dutyTimeIn: 'Duty Time: In',
+  dutyTimeOut: 'Duty Time: Out',
+  lunchHours: 'Lunch Time (Hours)'
 };
 
 function applyHindiScopeUI(isHi){
-  // केवल Home (#v-home) और Duty Details (#scr-duty) पर हिंदी लागू; बाकी पेज अंग्रेज़ी में
+  // केवल Home (#v-home) और Duty Details (#scr-duty) पर 100% हिंदी लागू; बाकी पेज अंग्रेज़ी में
   const todayLbl = $('#todayLabel');
   if(todayLbl && !todayLbl.dataset.enText) todayLbl.dataset.enText = todayLbl.textContent;
   if(todayLbl){
@@ -5814,6 +5894,16 @@ function applyHindiScopeUI(isHi){
     const wk = d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', { weekday: 'short' });
     const mo = d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', { month: 'short' });
     todayLbl.textContent = `${base} • ${wk}, ${mo} ${d.getDate()}`;
+  }
+
+  const banner = $('#dutySetupBanner');
+  if(banner){
+    const b = banner.querySelector('b');
+    const sm = banner.querySelector('small');
+    const sp = banner.querySelector('span');
+    if(b) b.textContent = isHi ? HINDI_HOME_DUTY.setupPending : HOME_DUTY_EN_LABELS.setupPending;
+    if(sm) sm.textContent = isHi ? HINDI_HOME_DUTY.setupSub : HOME_DUTY_EN_LABELS.setupSub;
+    if(sp) sp.textContent = isHi ? HINDI_HOME_DUTY.openBtn : HOME_DUTY_EN_LABELS.openBtn;
   }
 
   const checkInSub = $('#checkInSub');
@@ -5840,10 +5930,42 @@ function applyHindiScopeUI(isHi){
   if(legends[0]) legends[0].lastChild.textContent = isHi ? ' ' + HINDI_HOME_DUTY.legendPresent : ' Present';
   if(legends[1]) legends[1].lastChild.textContent = isHi ? ' ' + HINDI_HOME_DUTY.legendOt : ' OT / Extra';
 
+  // Duty Details (#scr-duty) 100% labels
   const dutyHeadH2 = $('#scr-duty .pg-head h2');
   const dutySaveBtn = $('#saveDutyBtn');
   if(dutyHeadH2) dutyHeadH2.textContent = isHi ? HINDI_HOME_DUTY.dutyTitle : 'Duty Details';
   if(dutySaveBtn && dutySaveBtn.textContent !== 'Saving...') dutySaveBtn.textContent = isHi ? HINDI_HOME_DUTY.save : 'Save';
+
+  const dutyGroups = $$('#scr-duty .duty-body .form-group > label');
+  if(dutyGroups[0]) dutyGroups[0].textContent = isHi ? HINDI_HOME_DUTY.dutyDays : HOME_DUTY_EN_LABELS.dutyDays;
+  if(dutyGroups[1]) dutyGroups[1].textContent = isHi ? HINDI_HOME_DUTY.dutySalary : HOME_DUTY_EN_LABELS.dutySalary;
+  if(dutyGroups[2]) dutyGroups[2].textContent = isHi ? HINDI_HOME_DUTY.dutyTimeIn : HOME_DUTY_EN_LABELS.dutyTimeIn;
+  if(dutyGroups[3]) dutyGroups[3].textContent = isHi ? HINDI_HOME_DUTY.dutyTimeOut : HOME_DUTY_EN_LABELS.dutyTimeOut;
+  if(dutyGroups[4]) dutyGroups[4].textContent = isHi ? HINDI_HOME_DUTY.lunchHours : HOME_DUTY_EN_LABELS.lunchHours;
+  if(dutyGroups[5]) dutyGroups[5].textContent = isHi ? HINDI_HOME_DUTY.rateDaily : HOME_DUTY_EN_LABELS.rateDaily;
+  if(dutyGroups[6]) dutyGroups[6].textContent = isHi ? HINDI_HOME_DUTY.rateHour : HOME_DUTY_EN_LABELS.rateHour;
+  if(dutyGroups[7]) dutyGroups[7].textContent = isHi ? HINDI_HOME_DUTY.rateMin : HOME_DUTY_EN_LABELS.rateMin;
+  if(dutyGroups[8]) dutyGroups[8].textContent = isHi ? HINDI_HOME_DUTY.rateOt : HOME_DUTY_EN_LABELS.rateOt;
+
+  const toggleTxt = $('#scr-duty .toggle-wrap .txt');
+  if(toggleTxt){
+    const h5 = toggleTxt.querySelector('h5');
+    const p = toggleTxt.querySelector('p');
+    const lunchOn = $('#dLunchToggle')?.checked !== false;
+    if(h5){
+      const spanId = 'dLunchStatus';
+      const statusText = isHi ? (lunchOn ? HINDI_HOME_DUTY.lunchOn : HINDI_HOME_DUTY.lunchOff) : (lunchOn ? 'ON - Full Hours Count' : 'OFF - Lunch Cut');
+      const titleText = isHi ? HINDI_HOME_DUTY.lunchTitle : HOME_DUTY_EN_LABELS.lunchTitle;
+      h5.innerHTML = `${esc(titleText)} <span id="${spanId}" style="color:${lunchOn ? '#16A34A' : 'var(--red)'}">${esc(statusText)}</span>`;
+    }
+    if(p) p.textContent = isHi ? HINDI_HOME_DUTY.lunchDesc : HOME_DUTY_EN_LABELS.lunchDesc;
+  }
+
+  const ratesTitle = $('#scr-duty .duty-rates-title');
+  if(ratesTitle) ratesTitle.textContent = isHi ? HINDI_HOME_DUTY.ratesTitle : HOME_DUTY_EN_LABELS.ratesTitle;
+
+  if(typeof updateDutyCalculation === 'function') updateDutyCalculation();
+  if(typeof renderPaymentSlipCard === 'function') renderPaymentSlipCard();
 }
 
 function syncLanguageUI(){
@@ -6061,7 +6183,6 @@ function go(v){
     toast('This tab is disabled by Admin');
     return;
   }
-  if(activeChatRoomId) cleanupSeenMessagesInRoom(activeChatRoomId);
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#nav').classList.toggle('dark', v === 'reels');
@@ -6322,7 +6443,7 @@ function renderCommentsList(reelId){
         return `<div class="cmt-item">
           <div class="cmt-av">${avHtml}</div>
           <div class="cmt-body">
-            <div class="cmt-top"><b>${esc(displayName)}</b><small>${esc(ago(c.ts))}</small></div>
+            <div class="cmt-top"><b>${esc(displayName)}</b></div>
             <p>${esc(c.text || '')}</p>
           </div>
           ${delBtn}
@@ -7057,6 +7178,203 @@ $('#mLogoutBtn').onclick = async () => {
     }
   };
 })();
+
+
+/* ---------- REALTIME CHATROOM GAMES (TIC TAC TOE & 16 GUTI) ---------- */
+let rtGameRef = null;
+let rtGameRoomId = null;
+let rtGameRole = null; // TTT: 'O' (sender) | 'Y' (accepter); Guti: 'R' (sender) | 'B' (accepter)
+let rtGameType = null; // 'ttt' | 'guti'
+let rtInviteRef = null;
+let pendingGameInvite = null;
+
+function stopRealtimeGameSync(){
+  if(rtGameRef){ try{ rtGameRef.off(); }catch(e){} rtGameRef = null; }
+  rtGameRoomId = null;
+  rtGameRole = null;
+  rtGameType = null;
+}
+
+let activeInviteWaitRef = null;
+let activeInviteWaitCb = null;
+
+function sendGameInviteFromChat(gameType){
+  if(!me || !activeChatPeer || !rtdb) return toast('Live chat requires Realtime Database');
+  if(isChatBlocked(activeChatPeer.id)) return toast('Chat is blocked');
+  const roomId = getChatRoomId(me.uid, activeChatPeer.id);
+  const myName = userProfile.name || me.displayName || 'Member';
+  const payload = {
+    gameType,
+    roomId,
+    fromUid: me.uid,
+    fromName: myName,
+    toUid: activeChatPeer.id,
+    status: 'pending',
+    ts: Date.now()
+  };
+  const inviteRef = rtdb.ref(`chats/${roomId}/gameInvite`);
+  inviteRef.set(payload).then(() => {
+    toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent!`);
+  }).catch(() => toast('Failed to send game request'));
+
+  if(activeInviteWaitRef && activeInviteWaitCb){
+    try{ activeInviteWaitRef.off('value', activeInviteWaitCb); }catch(_){}
+  }
+  activeInviteWaitRef = inviteRef;
+  activeInviteWaitCb = snap => {
+    const v = snap.val();
+    if(!v || v.roomId !== roomId || v.fromUid !== me.uid) return;
+    if(v.status === 'accepted'){
+      inviteRef.off('value', activeInviteWaitCb);
+      activeInviteWaitRef = null;
+      activeInviteWaitCb = null;
+      startRealtimeGameMatch(v.gameType, roomId, v.gameType === 'ttt' ? 'O' : 'R', true);
+    } else if(v.status === 'declined'){
+      inviteRef.off('value', activeInviteWaitCb);
+      activeInviteWaitRef = null;
+      activeInviteWaitCb = null;
+      toast('Game request cancelled');
+    }
+  };
+  inviteRef.on('value', activeInviteWaitCb);
+}
+
+function showGameInvitePopup(inv){
+  pendingGameInvite = inv;
+  const gName = inv.gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti';
+  $('#gameInviteTag').textContent = gName;
+  $('#gameInviteTitle').textContent = `${inv.fromName || 'Player'} invited you`;
+  $('#gameInviteSub').textContent = inv.gameType === 'ttt'
+    ? 'Play Tic Tac Toe in real time? You will be Y.'
+    : 'Play 16 Guti in real time? You will be Blue.';
+  $('#gameInviteBackdrop').style.display = 'flex';
+}
+
+function hideGameInvitePopup(){
+  $('#gameInviteBackdrop').style.display = 'none';
+}
+
+$('#chatTttBtn')?.addEventListener('click', () => sendGameInviteFromChat('ttt'));
+$('#chatGutiBtn')?.addEventListener('click', () => sendGameInviteFromChat('guti'));
+
+$('#gameInviteCancelBtn')?.addEventListener('click', () => {
+  if(pendingGameInvite && rtdb && me){
+    const rId = pendingGameInvite.roomId || getChatRoomId(me.uid, pendingGameInvite.fromUid);
+    rtdb.ref(`chats/${rId}/gameInvite`).update({ status: 'declined' }).catch(()=>{});
+  }
+  pendingGameInvite = null;
+  hideGameInvitePopup();
+});
+
+$('#gameInviteAcceptBtn')?.addEventListener('click', () => {
+  if(!pendingGameInvite || !rtdb || !me) return;
+  const inv = pendingGameInvite;
+  const rId = inv.roomId || getChatRoomId(me.uid, inv.fromUid);
+  hideGameInvitePopup();
+  rtdb.ref(`chats/${rId}/gameInvite`).update({ status: 'accepted' }).catch(()=>{});
+  pendingGameInvite = null;
+  startRealtimeGameMatch(inv.gameType, rId, inv.gameType === 'ttt' ? 'Y' : 'B', false);
+});
+
+function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
+  stopRealtimeGameSync();
+  rtGameType = gameType;
+  rtGameRoomId = roomId;
+  rtGameRole = myRole;
+  rtGameRef = rtdb.ref(`gameSessions/${roomId}/${gameType}`);
+
+  if(gameType === 'ttt'){
+    tttMode = 'online';
+    tttBoard = Array(9).fill('');
+    tttTurn = 'O'; // Sender 'O' goes first
+    tttOver = false;
+    $('#tttTitle').textContent = `Tic Tac Toe (${myRole})`;
+    closeTttBackModal();
+    closeTttResultModal();
+    renderTttBoard([]);
+    syncTttSoundButton();
+    show('scr-tictactoe');
+
+    if(isHost){
+      rtGameRef.set({ board: tttBoard, turn: 'O', over: false, ts: Date.now() }).catch(()=>{});
+    }
+    rtGameRef.on('value', snap => {
+      const s = snap.val();
+      if(!s || rtGameType !== 'ttt') return;
+      tttBoard = Array.isArray(s.board) ? s.board : Array(9).fill('');
+      tttTurn = s.turn || 'O';
+      tttOver = !!s.over;
+      const res = checkTttOutcome(tttBoard);
+      renderTttBoard(res?.line || []);
+      if(res && res.winner){
+        tttOver = true;
+        openTttResultModal(res.winner === myRole ? 'You Win!' : 'You Lose', `Player ${res.winner} Wins!`, 'Match finished.');
+      } else if(res && res.draw){
+        tttOver = true;
+        openTttResultModal('Draw Match', "It's a Draw!", 'All 9 squares filled evenly.');
+      }
+    });
+  } else {
+    gutiMode = 'online';
+    if(!gutiBoardDrawn) drawGutiBoardLines();
+    gutiBoard.fill(null);
+    for (let i = 0; i <= 15; i++) gutiBoard[i] = 'R';
+    for (let i = 21; i <= 36; i++) gutiBoard[i] = 'B';
+    gutiTurn = 'R'; // Sender 'Red' goes first
+    gutiSelected = null;
+    gutiMoves = [];
+    gutiChain = null;
+    gutiOver = false;
+    gutiHasMoved = false;
+    $('#gutiTitle').textContent = `16 Guti (${myRole === 'R' ? 'Red' : 'Blue'})`;
+    closeGutiBackModal();
+    closeGutiResultModal();
+    renderGutiBoard();
+    syncGutiSoundButton();
+    show('scr-guti');
+
+    if(isHost){
+      rtGameRef.set({ board: gutiBoard, turn: 'R', over: false, ts: Date.now() }).catch(()=>{});
+    }
+    rtGameRef.on('value', snap => {
+      const s = snap.val();
+      if(!s || rtGameType !== 'guti') return;
+      if(Array.isArray(s.board)){
+        gutiBoard = s.board.map(v => v === 'R' || v === 'B' ? v : null);
+      }
+      gutiTurn = s.turn || 'R';
+      gutiOver = !!s.over;
+      renderGutiBoard();
+      if(!gutiBoard.includes('R')){
+        gutiOver = true;
+        openGutiResultModal(myRole === 'B' ? 'You Win!' : 'You Lose', 'Blue Wins!', 'All Red pieces captured.');
+      } else if(!gutiBoard.includes('B')){
+        gutiOver = true;
+        openGutiResultModal(myRole === 'R' ? 'You Win!' : 'You Lose', 'Red Wins!', 'All Blue pieces captured.');
+      }
+    });
+  }
+}
+
+const attachedInviteRoomListeners = new Set();
+function attachIncomingGameInviteListener(){
+  if(!rtdb || !me) return;
+  const peers = allUsers.filter(u => u.id && u.id !== me.uid).slice(0, 40);
+  peers.forEach(peer => {
+    const roomId = getChatRoomId(me.uid, peer.id);
+    if(attachedInviteRoomListeners.has(roomId)) return;
+    attachedInviteRoomListeners.add(roomId);
+    rtdb.ref(`chats/${roomId}/gameInvite`).on('value', snap => {
+      const v = snap.val();
+      if(v && v.status === 'pending' && v.toUid === me.uid && (Date.now() - (v.ts || 0)) < 60000){
+        showGameInvitePopup(v);
+      } else if(pendingGameInvite && pendingGameInvite.roomId === roomId && (!v || v.status !== 'pending')){
+        pendingGameInvite = null;
+        hideGameInvitePopup();
+      }
+    }, () => {});
+  });
+}
 
 </script>
 </body>
