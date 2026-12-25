@@ -78,8 +78,9 @@ button{cursor:pointer;border:0;background:none}
 #v-home{background:#F8FAFC;padding:0 10px 20px}
 .home-header{display:flex;align-items:center;justify-content:space-between;padding:calc(7px + env(safe-area-inset-top)) 10px 7px;background:#fff;border-bottom:1px solid var(--line);margin:0 -10px}
 .home-header .brand{display:flex;align-items:center;gap:8px;min-width:0}
-.home-header .brand-icon{width:32px;height:32px;background:transparent;border-radius:9px;display:grid;place-items:center;color:#fff;overflow:hidden;flex:none}
-.home-header .brand-icon img{width:100%;height:100%;object-fit:cover;display:block}
+.home-header .brand-icon{width:34px;height:34px;min-width:34px;min-height:34px;background:transparent;border-radius:9px;display:none;place-items:center;overflow:hidden;flex:none}
+.home-header .brand-icon.has-logo{display:grid !important;background:#fff;border:1px solid var(--line)}
+.home-header .brand-icon img{width:100%;height:100%;object-fit:cover;display:block;opacity:1}
 .home-header h1{font-size:18px;font-weight:800;letter-spacing:-.4px;color:#1E1B4B;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-header h1 span{color:var(--purple)}
 .header-icons{display:flex;gap:6px;align-items:center;flex:none}
@@ -339,7 +340,8 @@ button{cursor:pointer;border:0;background:none}
 
 /* Full-Bleed Reels + Headerless Floating Category Chips */
 #v-reels{padding:0;overflow:hidden;background:#0B1115}
-.reels-cat-bar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:25;display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;padding:0 10px;background:transparent;pointer-events:none}
+.reels-cat-bar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translate3d(-50%,0,0);width:100%;max-width:480px;z-index:25;display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;padding:0 10px;background:transparent;pointer-events:none;opacity:1;transition:transform .28s cubic-bezier(.22,.9,.32,1),opacity .22s ease;will-change:transform,opacity}
+.reels-cat-bar.bar-hidden{transform:translate3d(-50%,-150%,0);opacity:0;pointer-events:none}
 .reels-cat-bar::-webkit-scrollbar{display:none}
 .reel-cat-chip{pointer-events:auto;flex:none;padding:6px 13px;border-radius:999px;background:rgba(15,23,42,.48);backdrop-filter:blur(6px);color:#F8FAFC;font-size:12px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.45);transition:all .18s ease}
 .reel-cat-chip.on{background:#fff;color:#0B1115;font-weight:800;text-shadow:none}
@@ -348,7 +350,7 @@ button{cursor:pointer;border:0;background:none}
 .reel{display:flex;align-items:center;justify-content:center;background:#0B1115}
 .reel>img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;opacity:1;transition:none}
 .reel>img.ready{opacity:1}
-.reel .ov{position:absolute;inset:auto 76px calc(10px + env(safe-area-inset-bottom)) 0;padding:12px 14px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.reel .ov{position:absolute;inset:auto 72px calc(14px + env(safe-area-inset-bottom)) 0;padding:10px 14px;color:#fff;background:none;text-shadow:0 1px 6px rgba(0,0,0,.75);pointer-events:none}
 .reel .ov-author{display:flex;align-items:center;gap:8px}
 .reel .ov-av{width:28px;height:28px;border-radius:50%;background:var(--purple);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;overflow:hidden;border:1.5px solid rgba(255,255,255,.8);flex:none}
 .reel .ov-av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -502,31 +504,14 @@ button{cursor:pointer;border:0;background:none}
 .snap-last-msg.unread{color:#1E1B4B;font-weight:700}
 
 /* Chat Screen (#scr-chat) */
-#scr-chat{background:#F8FAFC;z-index:35}
+#scr-chat{background:#F8FAFC;background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:auto;z-index:35}
+#scr-chat .msg-thread{background:transparent}
 .chat-head{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#fff;border-bottom:1px solid var(--line);flex:none;gap:8px}
 .chat-head-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
 .chat-back-btn{width:34px;height:34px;border-radius:10px;background:#F0F4F8;display:grid;place-items:center;color:var(--ink);flex:none;transition:transform .16s ease,background .18s ease}
 .chat-back-btn:active{transform:scale(.94);background:#E2E8F0}
 .chat-back-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-.chat-call-btn{width:34px;height:34px;border-radius:10px;background:#F0F4F8;display:grid;place-items:center;color:var(--teal);flex:none;transition:transform .16s ease,background .18s ease}
-.chat-call-btn:active{transform:scale(.92);background:#E2E8F0}
 .chat-call-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.chat-call-btn.calling{background:#DCFCE7;color:#15803D;box-shadow:0 0 0 2px rgba(21,128,61,.22)}
-#audioCallOverlay{position:fixed;inset:0;background:radial-gradient(120% 75% at 50% 0%,#1F7570 0%,#0F4C4A 65%,#082625 100%);color:#fff;z-index:160;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
-#audioCallOverlay.on{display:flex;animation:fade .2s ease}
-.ac-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
-.ac-av{width:104px;height:104px;border-radius:50%;background:var(--purple);color:#fff;font-size:38px;font-weight:800;display:grid;place-items:center;overflow:hidden;border:3.5px solid rgba(255,255,255,.85);box-shadow:0 14px 34px rgba(0,0,0,.35)}
-.ac-av img{width:100%;height:100%;object-fit:cover;display:block}
-.ac-name{font-size:24px;font-weight:800;letter-spacing:-.3px}
-.ac-status{font-size:14px;font-weight:700;color:#FDE68A;min-height:20px}
-.ac-controls{display:flex;align-items:center;justify-content:center;gap:18px;width:100%}
-.ac-btn{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .16s ease,background .18s ease}
-.ac-btn:active{transform:scale(.92)}
-.ac-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.ac-btn.mute{background:rgba(255,255,255,.18)}
-.ac-btn.mute.on{background:#F59E0B;color:#1E1B4B}
-.ac-btn.accept{background:#16A34A}
-.ac-btn.decline,.ac-btn.hangup{background:#DC2626}
 .chat-av{width:38px;height:38px;border-radius:50%;background:var(--purple);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center;overflow:hidden;flex:none;border:2px solid #fff}
 .chat-av img{width:100%;height:100%;object-fit:cover;display:block}
 .chat-user-meta{min-width:0;flex:1}
@@ -699,6 +684,10 @@ input:checked + .slider:before{transform:translateX(22px)}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:9999;max-width:calc(100% - 20px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#scr-chat.kb-open{height:var(--vvh,100dvh);top:var(--vvt,0px);bottom:auto}
+#scr-chat.kb-open .msg-thread{scroll-behavior:auto}
+
 </style>
 </head>
 <body>
@@ -706,7 +695,7 @@ input:checked + .slider:before{transform:translateX(22px)}
 
 <!-- SPLASH -->
 <section class="scr on" id="splash">
-  <img class="logo" id="splashLogo" alt="">
+  <img class="logo" id="splashLogo" alt="" decoding="sync" fetchpriority="high">
   <h1 id="splashAppName"></h1>
   <p id="splashTagline"></p>
   <div class="bar"><i></i></div>
@@ -1177,7 +1166,6 @@ input:checked + .slider:before{transform:translateX(22px)}
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex:none">
-      <button class="chat-call-btn" id="chatAudioCallBtn" type="button" aria-label="Audio Call" title="Audio Call"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
       <button class="chat-block-btn" id="chatBlockBtn" type="button" aria-label="Block user" title="Block">
         <svg id="chatBlockIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
       </button>
@@ -1506,30 +1494,6 @@ input:checked + .slider:before{transform:translateX(22px)}
 </section>
 
 </div>
-<div id="audioCallOverlay" role="dialog" aria-modal="true" aria-label="Audio Call">
-  <audio id="remoteAudioEl" autoplay playsinline></audio>
-  <div class="ac-top">
-    <div class="ac-av" id="acPeerAv">U</div>
-    <div class="ac-name" id="acPeerName">User</div>
-    <div class="ac-status" id="acStatusText" aria-live="polite">Calling...</div>
-  </div>
-  <div class="ac-controls" id="acOutgoingControls">
-    <button class="ac-btn mute" id="acMuteBtn" type="button" aria-label="Mute microphone" title="Mute">
-      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-    </button>
-    <button class="ac-btn hangup" id="acHangupBtn" type="button" aria-label="End call" title="End call">
-      <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-    </button>
-  </div>
-  <div class="ac-controls" id="acIncomingControls" style="display:none">
-    <button class="ac-btn accept" id="acAcceptBtn" type="button" aria-label="Accept call" title="Accept">
-      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-    </button>
-    <button class="ac-btn decline" id="acDeclineBtn" type="button" aria-label="Decline call" title="Decline">
-      <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-    </button>
-  </div>
-</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1564,8 +1528,7 @@ const CACHE_KEYS = {
   SYNC_QUEUE: 'gb_cache_sync_queue_v1',
   SEEN_REELS: 'gb_cache_seen_reels_v1',
   FAILED_MSGS: 'gb_cache_failed_msgs_v1',
-  AUDIO_CALL_CFG: 'gb_cache_audio_call_cfg_v1',
-  CALL_USAGE: 'gb_cache_call_usage_v1'
+  CHAT_BG: 'gb_cache_chat_bg_v1'
 };
 
 function readCache(key, fallback = null){
@@ -1574,6 +1537,29 @@ function readCache(key, fallback = null){
     if(!raw) return fallback;
     return JSON.parse(raw);
   }catch(_){ return fallback; }
+}
+
+function cacheAppLogoDataUrl(url){
+  if(!url || !/^https?:\/\//i.test(url)) return;
+  try{
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => {
+      try{
+        const c = document.createElement('canvas');
+        c.width = Math.min(160, img.naturalWidth || 160);
+        c.height = Math.min(160, img.naturalHeight || 160);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/png');
+        if(dataUrl && dataUrl.startsWith('data:image/')){
+          writeCache('gb_cache_logo_dataurl_v1', { url, dataUrl });
+        }
+      }catch(_){}
+    };
+    img.src = url;
+  }catch(_){}
 }
 
 function writeCache(key, val){
@@ -1681,13 +1667,31 @@ function updateSyncQueueIndicatorUI(){
 function enqueueSyncTask(task){
   if(!task || !task.type) return;
   syncQueue = Array.isArray(syncQueue) ? syncQueue : [];
-  const deduped = syncQueue.filter(item => {
-    if(item.type !== task.type) return true;
-    if(task.type === 'user_merge' && task.dateKey) return item.dateKey !== task.dateKey;
-    return false;
-  });
-  deduped.push({ ...task, id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`, ts: Date.now() });
-  syncQueue = deduped;
+  const nextItem = { ...task, id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`, ts: Date.now() };
+  const last = syncQueue[syncQueue.length - 1];
+  if(last && last.type === nextItem.type && (last.dateKey || '') === (nextItem.dateKey || '')){
+    if(nextItem.type === 'user_merge' && last.payload && nextItem.payload){
+      const mergedPayload = { ...last.payload, ...nextItem.payload };
+      if(last.payload.presentDays || nextItem.payload.presentDays){
+        mergedPayload.presentDays = { ...(last.payload.presentDays || {}), ...(nextItem.payload.presentDays || {}) };
+      }
+      if(last.payload.records || nextItem.payload.records){
+        mergedPayload.records = { ...(last.payload.records || {}), ...(nextItem.payload.records || {}) };
+      }
+      if(last.payload.duty || nextItem.payload.duty){
+        mergedPayload.duty = { ...(last.payload.duty || {}), ...(nextItem.payload.duty || {}) };
+      }
+      if(last.payload.monthlySummaries || nextItem.payload.monthlySummaries){
+        mergedPayload.monthlySummaries = { ...(last.payload.monthlySummaries || {}), ...(nextItem.payload.monthlySummaries || {}) };
+      }
+      syncQueue[syncQueue.length - 1] = { ...last, payload: mergedPayload, ts: nextItem.ts };
+    } else {
+      syncQueue[syncQueue.length - 1] = nextItem;
+    }
+  } else {
+    syncQueue.push(nextItem);
+  }
+  if(syncQueue.length > 100) syncQueue = syncQueue.slice(-100);
   writeCache(CACHE_KEYS.SYNC_QUEUE, syncQueue);
   updateSyncQueueIndicatorUI();
   if(navigator.onLine) flushSyncQueue();
@@ -1796,6 +1800,7 @@ let pendingDpFile = null, pendingDpPreviewUrl = '', tempGender = 'Male', selecte
 let clockInterval = null, calYear = null, calMonth = null, lastDayKey = '';
 let activeSliderIdx = 0, sliderTimer = null, sliderJumping = false, sliderJumpTimer = null;
 let activeCommentReelId = null, activeMenuReelId = null, activeShareReelId = null, previousScreenId = 'main';
+let localCommentsByReel = {};
 let selectedShareUids = [], activeSharedReelObj = null;
 let editingDayKey = null, editingDayPresent = true;
 let dutyReturnScreen = 'scr-menu';
@@ -1967,6 +1972,7 @@ $('#dutySetupBanner')?.addEventListener('keydown', e => {
 });
 
 /* ---------- SPLASH & BRAND SYNC ---------- */
+let lastRenderedAppLogoUrl = '';
 function applyBrandUI(){
   const name = (appBranding.appName || 'GyanBook').trim();
   const logoUrl = (appBranding.appLogo || '').trim();
@@ -1980,7 +1986,7 @@ function applyBrandUI(){
 
   if(splashLogo){
     if(logoUrl){
-      splashLogo.src = logoUrl;
+      if(splashLogo.getAttribute('src') !== logoUrl) splashLogo.src = logoUrl;
       splashLogo.classList.add('ready');
     } else {
       splashLogo.removeAttribute('src');
@@ -1998,7 +2004,7 @@ function applyBrandUI(){
 
   $$('#welcome .hero .logo').forEach(i => {
     if(logoUrl){
-      i.src = logoUrl;
+      if(i.getAttribute('src') !== logoUrl) i.src = logoUrl;
       i.style.display = 'block';
     } else {
       i.removeAttribute('src');
@@ -2015,12 +2021,80 @@ function applyBrandUI(){
       $('#homeBrandTitle').textContent = name;
     }
   }
-  if($('#homeBrandIcon')){
-    $('#homeBrandIcon').innerHTML = logoUrl ? `<img src="${esc(logoUrl)}" alt="">` : '';
+
+  const box = $('#homeBrandIcon');
+  if(box){
+    const cachedLogoPack = readCache('gb_cache_logo_dataurl_v1', null);
+    const cachedDataUrl = (cachedLogoPack && cachedLogoPack.dataUrl) ? cachedLogoPack.dataUrl : '';
+    const effectiveLogoUrl = logoUrl || (cachedLogoPack && cachedLogoPack.url) || '';
+    if(effectiveLogoUrl || cachedDataUrl){
+      box.classList.add('has-logo');
+      box.style.display = 'grid';
+      let img = box.querySelector('img');
+      const targetSrc = effectiveLogoUrl || cachedDataUrl;
+      const needsUpdate = !img || lastRenderedAppLogoUrl !== targetSrc || img.getAttribute('src') !== targetSrc || (img.complete && img.naturalWidth === 0);
+      if(needsUpdate){
+        lastRenderedAppLogoUrl = targetSrc;
+        img = document.createElement('img');
+        img.decoding = 'sync';
+        img.fetchPriority = 'high';
+        img.referrerPolicy = 'no-referrer';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        img.style.display = 'block';
+        img.alt = name;
+        img.onload = () => {
+          box.classList.add('has-logo');
+          box.style.display = 'grid';
+          if(effectiveLogoUrl && effectiveLogoUrl.startsWith('http')){
+            cacheAppLogoDataUrl(effectiveLogoUrl);
+          }
+        };
+        img.onerror = () => {
+          if(cachedDataUrl && img.getAttribute('src') !== cachedDataUrl && !img.dataset.dataRetried){
+            img.dataset.dataRetried = '1';
+            img.src = cachedDataUrl;
+            return;
+          }
+          const cached = readCache(CACHE_KEYS.BRANDING, null);
+          const fallbackUrl = cached && typeof cached.appLogo === 'string' ? cached.appLogo.trim() : '';
+          if(fallbackUrl && fallbackUrl !== img.getAttribute('src') && !img.dataset.retried){
+            img.dataset.retried = '1';
+            img.src = fallbackUrl;
+            return;
+          }
+          lastRenderedAppLogoUrl = '';
+          box.innerHTML = `<span style="font-size:15px;font-weight:800;color:#4F46E5">${esc((name || 'G')[0].toUpperCase())}</span>`;
+        };
+        img.src = targetSrc;
+        box.replaceChildren(img);
+      }
+    } else {
+      lastRenderedAppLogoUrl = '';
+      box.classList.remove('has-logo');
+      box.style.display = 'none';
+      box.replaceChildren();
+    }
   }
 }
 
 applyBrandUI();
+
+let chatRoomBgUrl = readCache(CACHE_KEYS.CHAT_BG, '');
+function applyChatRoomBgUI(){
+  const chatScr = $('#scr-chat');
+  if(!chatScr) return;
+  const url = String(chatRoomBgUrl || '').trim();
+  if(url && (/^https?:\/\//i.test(url) || url.startsWith('data:image/'))){
+    chatScr.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
+  } else {
+    chatScr.style.backgroundImage = '';
+  }
+}
+applyChatRoomBgUI();
+
+  if(appBranding.appLogo){ const preLogo = new Image(); preLogo.decoding = 'sync'; preLogo.src = appBranding.appLogo; }
 applyAccessControlUI();
 syncDutyLocksUI();
 updateSyncQueueIndicatorUI();
@@ -2173,6 +2247,43 @@ function loadCardImageDirectly(cardEl, highPriority = false){
   touchLruCache(originalUrl, imgEl);
 }
 
+const REEL_CACHE_MAX = 36;
+const reelImageCache = new Map();
+const reelPreloadSet = new Set();
+
+function cacheReelImage(url){
+  if(!url) return;
+  if(reelImageCache.has(url)){
+    const img = reelImageCache.get(url);
+    reelImageCache.delete(url);
+    reelImageCache.set(url, img);
+    return img;
+  }
+  const img = new Image();
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  img.src = url;
+  reelImageCache.set(url, img);
+  if(reelImageCache.size > REEL_CACHE_MAX){
+    const oldest = reelImageCache.keys().next().value;
+    reelImageCache.delete(oldest);
+  }
+  return img;
+}
+
+function preloadReelWindow(cards, centerIdx){
+  if(!canPrefetchInBackground()) return;
+  const start = Math.max(0, centerIdx - 2);
+  const end = Math.min(cards.length - 1, centerIdx + PRELOAD_AHEAD);
+  for(let i = start; i <= end; i++){
+    const imgEl = cards[i]?.querySelector('img[data-reel-src]');
+    const url = (imgEl?.dataset?.reelSrc || '').trim();
+    if(!url || reelPreloadSet.has(url)) continue;
+    reelPreloadSet.add(url);
+    cacheReelImage(url);
+  }
+}
+
 function applyWindowAroundReel(centerIdx){
   const scrollEl = $('#reelsScroll');
   if(!scrollEl) return;
@@ -2185,22 +2296,20 @@ function applyWindowAroundReel(centerIdx){
   const targetCard = cards[safeIdx];
   if(targetCard?.dataset?.id) markReelAsSeen(targetCard.dataset.id);
 
-  // Immediately assign src to the active card + 5 ahead + 6 behind so scrolling shows photos directly with NO blank/back screen
+  // पीछे स्क्रॉल करने पर removeAttribute('src') नहीं किया जाता ताकि कैश्ड इमेज तुरंत दिखें
   const minKeep = Math.max(0, safeIdx - KEEP_BEHIND);
   const maxKeep = Math.min(cards.length - 1, safeIdx + PRELOAD_AHEAD);
 
-  for(let idx = 0; idx < cards.length; idx++){
+  for(let idx = minKeep; idx <= maxKeep; idx++){
     const card = cards[idx];
     const imgEl = card.querySelector('img[data-reel-src]');
     if(!imgEl) continue;
-
-    if(idx >= minKeep && idx <= maxKeep){
-      const isHigh = (idx === safeIdx || idx === safeIdx + 1 || idx === safeIdx - 1);
-      loadCardImageDirectly(card, isHigh);
-    } else if(imgEl.getAttribute('src')){
-      imgEl.removeAttribute('src');
-    }
+    const url = (imgEl.dataset.reelSrc || '').trim();
+    if(url) cacheReelImage(url);
+    const isHigh = (idx === safeIdx || idx === safeIdx + 1 || idx === safeIdx - 1);
+    loadCardImageDirectly(card, isHigh);
   }
+  preloadReelWindow(cards, safeIdx);
 }
 
 function setupReelsViewportObserver(){
@@ -2238,12 +2347,26 @@ function setupReelsViewportObserver(){
     cards.forEach(c => reelObserver.observe(c));
   }
 
+  let lastReelScrollTop = scrollEl.scrollTop || 0;
   scrollEl.onscroll = () => {
     if(reelScrollRaf) return;
     reelScrollRaf = requestAnimationFrame(() => {
       reelScrollRaf = null;
+      const curTop = scrollEl.scrollTop || 0;
+      const delta = curTop - lastReelScrollTop;
+      const catBar = $('#reelsCatBar');
+      if(catBar){
+        if(curTop <= 18){
+          catBar.classList.remove('bar-hidden');
+        } else if(delta > 6){
+          catBar.classList.add('bar-hidden');
+        } else if(delta < -6){
+          catBar.classList.remove('bar-hidden');
+        }
+      }
+      lastReelScrollTop = curTop;
       const h = scrollEl.clientHeight || 1;
-      const approxIdx = Math.round(scrollEl.scrollTop / h);
+      const approxIdx = Math.round(curTop / h);
       if(approxIdx !== activeReelIndex){
         applyWindowAroundReel(approxIdx);
       }
@@ -2252,7 +2375,20 @@ function setupReelsViewportObserver(){
 }
 
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2600); }
-function show(id){ $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); }
+function show(id){
+  $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+  try{
+    if(window.history && id && id !== 'splash'){
+      if(id === 'main' || id === 'welcome'){
+        window.history.replaceState({ gbScr: id }, '');
+      } else if(window.history.state?.gbScr !== id){
+        // Keep history stack flat (replaceState instead of piling up pushState per click)
+        // so one back press returns to main/parent without making user press back 10 times.
+        window.history.replaceState({ gbScr: id }, '');
+      }
+    }
+  }catch(_){}
+}
 const busy = (b,on) => b.disabled = !!on;
 
 function showSavePopup(title = 'Saving profile...', sub = 'Please wait a moment'){
@@ -2443,7 +2579,7 @@ function extractImgbbKey(payload){
   if(typeof payload === 'string') return payload.trim();
   if(typeof payload === 'object'){
     const src = (payload.imgbb && typeof payload.imgbb === 'object') ? { ...payload, ...payload.imgbb } : payload;
-    const raw = src.imgbbKey || src.imgbb_key || src.imgbbApiKey || src.imgbb_api_key || src.apiKey || src.key || '';
+    const raw = src.imgbbKey || src.imgbb_key || src.imgbbApiKey || src.imgbb_api_key || src.apiKey || src.key || src.imgbb || '';
     return typeof raw === 'string' ? raw.trim() : '';
   }
   return '';
@@ -2535,17 +2671,35 @@ function applyAdminConfigData(data){
     applyAccessControlPayload(data.accessControl);
   }
 
+  if(typeof data.chatBg === 'string' || typeof data.chatRoomBg === 'string' || (data.chatBg && typeof data.chatBg === 'object')){
+    const bgObj = (data.chatBg && typeof data.chatBg === 'object') ? data.chatBg : null;
+    const activeItem = bgObj && Array.isArray(bgObj.items) ? bgObj.items.find(it => it && it.active === true && it.url) : null;
+    const rawBg = typeof data.chatBg === 'string'
+      ? data.chatBg
+      : (typeof data.chatRoomBg === 'string' ? data.chatRoomBg : ((activeItem && activeItem.url) || bgObj?.url || bgObj?.image || ''));
+    chatRoomBgUrl = String(rawBg || '').trim();
+    writeCache(CACHE_KEYS.CHAT_BG, chatRoomBgUrl);
+    applyChatRoomBgUI();
+  }
+
+  const topLogo = String(data.appLogo || data.logoUrl || data.logo || '').trim();
+  const topName = String(data.appName || '').trim();
   if(data.branding && typeof data.branding === 'object'){
     brandingLoaded = true;
-    appBranding.appName = data.branding.appName ? String(data.branding.appName).trim() : 'GyanBook';
-    appBranding.appLogo = data.branding.appLogo ? String(data.branding.appLogo).trim() : '';
+    const bName = data.branding.appName ? String(data.branding.appName).trim() : (topName || appBranding.appName || 'GyanBook');
+    const bLogo = data.branding.appLogo !== undefined ? String(data.branding.appLogo).trim() : topLogo;
+    appBranding.appName = bName;
+    if(bLogo) appBranding.appLogo = bLogo;
     appBranding.appDistribution = data.branding.appDistribution
       ? String(data.branding.appDistribution).trim()
-      : (data.appDistribution ? String(data.appDistribution).trim() : '');
+      : (data.appDistribution ? String(data.appDistribution).trim() : appBranding.appDistribution || '');
     writeCache(CACHE_KEYS.BRANDING, appBranding);
     applyBrandUI();
-  } else if(typeof data.appDistribution === 'string'){
-    appBranding.appDistribution = data.appDistribution.trim();
+  } else if(topLogo || topName || typeof data.appDistribution === 'string'){
+    brandingLoaded = true;
+    if(topName) appBranding.appName = topName;
+    if(topLogo) appBranding.appLogo = topLogo;
+    if(typeof data.appDistribution === 'string') appBranding.appDistribution = data.appDistribution.trim();
     writeCache(CACHE_KEYS.BRANDING, appBranding);
     applyBrandUI();
   }
@@ -2602,12 +2756,14 @@ function setupAdminLinksAndContactsSync(){
 
   if(!db) return;
   const docsToWatch = [
+    db.collection('appConfig').doc('branding'),
     db.collection('appConfig').doc('appSettings'),
     db.collection('appConfig').doc('links'),
     db.collection('appConfig').doc('banners'),
     db.collection('appConfig').doc('accessControl'),
     db.collection('appConfig').doc('gameSettings'),
-    db.collection('appConfig').doc('gameLogos')
+    db.collection('appConfig').doc('gameLogos'),
+    db.collection('appConfig').doc('chatBg')
   ];
 
   docsToWatch.forEach(ref => {
@@ -2616,6 +2772,13 @@ function setupAdminLinksAndContactsSync(){
         if(doc.id === 'accessControl') applyAccessControlPayload(doc.data());
         else if(doc.id === 'gameSettings') applyGameSettingsPayload(doc.data());
         else if(doc.id === 'gameLogos') applyGameSettingsPayload({ gameLogos: doc.data() });
+        else if(doc.id === 'chatBg'){
+          const d = doc.data() || {};
+          const activeItem = Array.isArray(d.items) ? d.items.find(it => it && it.active === true && it.url) : null;
+          chatRoomBgUrl = String((activeItem && activeItem.url) || d.url || d.image || d.chatBg || d.chatRoomBg || '').trim();
+          writeCache(CACHE_KEYS.CHAT_BG, chatRoomBgUrl);
+          applyChatRoomBgUI();
+        }
         else if(doc.id === 'banners'){
           fsCfgBanners = [doc.data()];
           renderSyncedBanners(false);
@@ -2643,6 +2806,11 @@ function setupAdminLinksAndContactsSync(){
 }
 
 setupAdminLinksAndContactsSync();
+if (db && !appBranding.appLogo) {
+  db.collection('appConfig').doc('appSettings').get().then(d => {
+    if (d && d.exists) applyAdminConfigData(d.data());
+  }).catch(() => {});
+}
 
 $$('[data-admin-wa]').forEach(btn => {
   btn.onclick = () => {
@@ -2879,11 +3047,11 @@ $('#authForm').onsubmit = async e => {
 
 const splashMinTimer = new Promise(r=>setTimeout(r,2000));
 const brandingWaitTimer = new Promise(resolve => {
-  if(brandingLoaded) return resolve();
+  if(brandingLoaded || appBranding.appLogo) return resolve();
   const iv = setInterval(() => {
-    if(brandingLoaded){ clearInterval(iv); resolve(); }
-  }, 80);
-  setTimeout(() => { clearInterval(iv); resolve(); }, 3500);
+    if(brandingLoaded || appBranding.appLogo){ clearInterval(iv); resolve(); }
+  }, 50);
+  setTimeout(() => { clearInterval(iv); resolve(); }, 900);
 });
 const splashDone = Promise.all([splashMinTimer, brandingWaitTimer]);
 
@@ -2930,7 +3098,6 @@ function route(u){
   appStarted = false;
   subs.forEach(f=>{ try{f();}catch(e){} }); subs = [];
   detachAllRoomListeners();
-  detachIncomingCallListeners();
   try{
     if(rtdb){
       rtdb.ref('likes').off();
@@ -3040,6 +3207,8 @@ function scheduleSeamlessReset(targetRealIdx){
 
 function stopBannerSlider(){
   if(sliderTimer){ clearInterval(sliderTimer); sliderTimer = null; }
+  if(sliderJumpTimer){ clearTimeout(sliderJumpTimer); sliderJumpTimer = null; }
+  sliderJumping = false;
 }
 
 function advanceBannerForward(){
@@ -5108,7 +5277,7 @@ function syncMyUserRoomsFromUsersList(){
 }
 
 function setupPresenceAndChats(){
-  if(!rtdb || !me) return;
+  if(!rtdb || !me || (auth && !auth.currentUser && !me._offlineCached)) return;
   try{
     const myPresRef = rtdb.ref(`presence/${me.uid}`);
     myPresRef.set({ online: true, lastSeen: Date.now() }).catch(()=>{});
@@ -5497,544 +5666,6 @@ async function exitChatPageAndClearSeen(){
 }
 
 $('#chatBackBtn').onclick = exitChatPageAndClearSeen;
-/* ---------- 100% WEBRTC + FIREBASE RTDB AUDIO CALLING ---------- */
-const RTC_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' }
-  ]
-};
-
-let callState = {
-  active: false,
-  callId: null,
-  roomId: null,
-  peerId: null,
-  peerName: '',
-  peerPhoto: '',
-  isCaller: false,
-  muted: false,
-  pc: null,
-  localStream: null,
-  callRef: null,
-  candidatesRef: null,
-  pendingCandidates: [],
-  remoteDescSet: false,
-  timerInterval: null,
-  connectedAt: 0
-};
-let incomingCallWatcherRef = null;
-let handledIncomingCallId = null;
-let audioCallConfig = readCache(CACHE_KEYS.AUDIO_CALL_CFG, {
-  enabled: true,
-  trackUsage: true,
-  dailyLimitMins: 60,
-  monthlyLimitMins: 600,
-  maxCallMins: 30,
-  ringTimeoutSec: 40
-});
-let callUsageCache = readCache(CACHE_KEYS.CALL_USAGE, {});
-let callMaxDurationTimer = null;
-let callConnectedAtMs = 0;
-
-function getTodayUsageKey(){
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-function getMonthUsageKey(){
-  return getTodayUsageKey().slice(0, 7);
-}
-function applyAudioCallConfigPayload(cfg){
-  if(!cfg || typeof cfg !== 'object') return;
-  audioCallConfig = {
-    enabled: cfg.enabled !== false,
-    trackUsage: cfg.trackUsage !== false,
-    dailyLimitMins: Math.max(0, parseInt(cfg.dailyLimitMins, 10) || 0),
-    monthlyLimitMins: Math.max(0, parseInt(cfg.monthlyLimitMins, 10) || 0),
-    maxCallMins: Math.max(1, parseInt(cfg.maxCallMins, 10) || 30),
-    ringTimeoutSec: Math.max(10, parseInt(cfg.ringTimeoutSec, 10) || 40)
-  };
-  writeCache(CACHE_KEYS.AUDIO_CALL_CFG, audioCallConfig);
-  const callBtn = $('#chatAudioCallBtn');
-  if(callBtn){
-    callBtn.style.opacity = audioCallConfig.enabled === false ? '0.45' : '1';
-    callBtn.title = audioCallConfig.enabled === false ? 'Audio call disabled by Admin' : 'Audio Call';
-  }
-}
-function setupAudioCallConfigSync(){
-  applyAudioCallConfigPayload(audioCallConfig);
-  if(rtdb){
-    try{
-      rtdb.ref('appConfig/audioCall').on('value', snap => {
-        if(snap.exists()) applyAudioCallConfigPayload(snap.val());
-      });
-    }catch(_){}
-  }
-  if(db){
-    try{
-      subs.push(db.collection('appConfig').doc('audioCall').onSnapshot(doc => {
-        if(doc && doc.exists) applyAudioCallConfigPayload(doc.data());
-      }, () => {}));
-    }catch(_){}
-  }
-}
-function getUserCallUsageMins(uid){
-  if(!uid) return { dailyMins: 0, monthlyMins: 0 };
-  const dayKey = getTodayUsageKey();
-  const monthKey = getMonthUsageKey();
-  const u = callUsageCache[uid] || {};
-  const dailySec = Number(u.days?.[dayKey] || 0);
-  const monthlySec = Number(u.months?.[monthKey] || 0);
-  return { dailyMins: dailySec / 60, monthlyMins: monthlySec / 60 };
-}
-function canPlaceOrReceiveAudioCall(peerUid){
-  if(audioCallConfig.enabled === false){
-    return { ok: false, reason: 'Audio call is disabled by Admin' };
-  }
-  if(audioCallConfig.trackUsage !== false && me){
-    const usage = getUserCallUsageMins(me.uid);
-    if(audioCallConfig.dailyLimitMins > 0 && usage.dailyMins >= audioCallConfig.dailyLimitMins){
-      return { ok: false, reason: `Daily call limit (${audioCallConfig.dailyLimitMins}m) reached` };
-    }
-    if(audioCallConfig.monthlyLimitMins > 0 && usage.monthlyMins >= audioCallConfig.monthlyLimitMins){
-      return { ok: false, reason: `Monthly call limit (${audioCallConfig.monthlyLimitMins}m) reached` };
-    }
-  }
-  if(peerUid && isChatBlocked(peerUid)){
-    return { ok: false, reason: 'Cannot call a blocked user' };
-  }
-  return { ok: true };
-}
-async function recordCallUsageAndLog(statusLabel){
-  if(!me || !callState.callId) return;
-  const durationSec = callConnectedAtMs > 0 ? Math.max(1, Math.round((Date.now() - callConnectedAtMs) / 1000)) : 0;
-  callConnectedAtMs = 0;
-  if(callMaxDurationTimer){ clearTimeout(callMaxDurationTimer); callMaxDurationTimer = null; }
-  if(!rtdb) return;
-
-  const callerName = callState.isCaller
-    ? (userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member')
-    : (callState.peerName || 'Member');
-  const calleeName = callState.isCaller
-    ? (callState.peerName || 'Member')
-    : (userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member');
-  const callerId = callState.isCaller ? me.uid : callState.peerId;
-  const calleeId = callState.isCaller ? callState.peerId : me.uid;
-
-  try{
-    await rtdb.ref(`callLogs/${callState.callId}`).set({
-      callId: callState.callId,
-      roomId: callState.roomId || '',
-      callerId,
-      callerName,
-      calleeId,
-      calleeName,
-      durationSec,
-      status: statusLabel || 'ended',
-      ts: Date.now()
-    });
-  }catch(_){}
-
-  if(audioCallConfig.trackUsage !== false && durationSec > 0){
-    const dayKey = getTodayUsageKey();
-    const monthKey = getMonthUsageKey();
-    const uids = [me.uid, callState.peerId].filter(Boolean);
-    for(const uid of uids){
-      try{
-        const dayRef = rtdb.ref(`callUsage/${uid}/days/${dayKey}`);
-        const monthRef = rtdb.ref(`callUsage/${uid}/months/${monthKey}`);
-        await dayRef.transaction(cur => (Number(cur) || 0) + durationSec);
-        await monthRef.transaction(cur => (Number(cur) || 0) + durationSec);
-      }catch(_){}
-    }
-  }
-}
-
-function formatCallDuration(ms){
-  const sec = Math.max(0, Math.floor(ms / 1000));
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${m}:${s}`;
-}
-
-function updateAudioCallOverlay(peerName, peerPhoto, statusText, isIncoming){
-  $('#acPeerName').textContent = peerName || 'User';
-  $('#acPeerAv').innerHTML = peerPhoto
-    ? `<img src="${esc(peerPhoto)}" alt="">`
-    : esc((peerName || 'U')[0].toUpperCase());
-  $('#acStatusText').textContent = statusText;
-  $('#acOutgoingControls').style.display = isIncoming ? 'none' : 'flex';
-  $('#acIncomingControls').style.display = isIncoming ? 'flex' : 'none';
-  $('#audioCallOverlay').classList.add('on');
-  $('#chatAudioCallBtn')?.classList.toggle('calling', !isIncoming);
-}
-
-function hideAudioCallOverlay(){
-  $('#audioCallOverlay').classList.remove('on');
-  $('#chatAudioCallBtn')?.classList.remove('calling');
-  $('#acMuteBtn').classList.remove('on');
-}
-
-function stopCallTimer(){
-  if(callState.timerInterval){
-    clearInterval(callState.timerInterval);
-    callState.timerInterval = null;
-  }
-  callState.connectedAt = 0;
-}
-
-function startCallTimer(){
-  stopCallTimer();
-  callState.connectedAt = Date.now();
-  callConnectedAtMs = callState.connectedAt;
-  if(callMaxDurationTimer) clearTimeout(callMaxDurationTimer);
-  const maxMs = Math.max(1, audioCallConfig.maxCallMins || 30) * 60 * 1000;
-  callMaxDurationTimer = setTimeout(() => {
-    if(callState.active){
-      toast(`Call limit (${audioCallConfig.maxCallMins}m) reached`);
-      cleanupAudioCall(true, 'ended');
-    }
-  }, maxMs);
-  callState.timerInterval = setInterval(() => {
-    if(!callState.active) return;
-    $('#acStatusText').textContent = formatCallDuration(Date.now() - callState.connectedAt);
-  }, 1000);
-}
-
-async function cleanupAudioCall(notifyRemote = false, nextStatus = 'ended'){
-  if(callState.active && callState.callId){
-    await recordCallUsageAndLog(nextStatus);
-  }
-  const { roomId, callId, pc, localStream, callRef, candidatesRef } = callState;
-  stopCallTimer();
-  if(callRef){ try{ callRef.off(); }catch(_){} }
-  if(candidatesRef){ try{ candidatesRef.off(); }catch(_){} }
-  if(pc){
-    try{ pc.ontrack = null; pc.onicecandidate = null; pc.onconnectionstatechange = null; pc.close(); }catch(_){}
-  }
-  if(localStream){
-    try{ localStream.getTracks().forEach(t => t.stop()); }catch(_){}
-  }
-  const remoteAudio = $('#remoteAudioEl');
-  if(remoteAudio) remoteAudio.srcObject = null;
-
-  if(notifyRemote && rtdb && roomId && callId){
-    try{
-      await rtdb.ref(`calls/${roomId}/${callId}`).update({ status: nextStatus, endedAt: Date.now() });
-    }catch(_){}
-  }
-
-  callState = {
-    active: false,
-    callId: null,
-    roomId: null,
-    peerId: null,
-    peerName: '',
-    peerPhoto: '',
-    isCaller: false,
-    muted: false,
-    pc: null,
-    localStream: null,
-    callRef: null,
-    candidatesRef: null,
-    pendingCandidates: [],
-    remoteDescSet: false,
-    timerInterval: null,
-    connectedAt: 0
-  };
-  hideAudioCallOverlay();
-}
-
-async function acquireLocalAudio(){
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    throw new Error('Microphone not supported on this browser');
-  }
-  return await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    video: false
-  });
-}
-
-function createPeerConnection(roomId, callId, localRole, remoteRole){
-  const pc = new RTCPeerConnection(RTC_CONFIG);
-  callState.pc = pc;
-
-  if(callState.localStream){
-    callState.localStream.getTracks().forEach(track => pc.addTrack(track, callState.localStream));
-  }
-
-  pc.ontrack = event => {
-    const remoteAudio = $('#remoteAudioEl');
-    if(remoteAudio){
-      if(event.streams && event.streams[0]){
-        remoteAudio.srcObject = event.streams[0];
-      } else {
-        const ms = remoteAudio.srcObject || new MediaStream();
-        ms.addTrack(event.track);
-        remoteAudio.srcObject = ms;
-      }
-      remoteAudio.play().catch(()=>{});
-    }
-  };
-
-  pc.onicecandidate = event => {
-    if(event.candidate && rtdb){
-      rtdb.ref(`calls/${roomId}/${callId}/candidates/${localRole}`).push(event.candidate.toJSON()).catch(()=>{});
-    }
-  };
-
-  pc.onconnectionstatechange = () => {
-    if(pc.connectionState === 'connected'){
-      startCallTimer();
-    } else if(pc.connectionState === 'failed' || pc.connectionState === 'disconnected'){
-      toast('Audio call disconnected');
-      cleanupAudioCall(false, 'ended');
-    }
-  };
-
-  const candRef = rtdb.ref(`calls/${roomId}/${callId}/candidates/${remoteRole}`);
-  callState.candidatesRef = candRef;
-  candRef.on('child_added', async snap => {
-    const candData = snap.val();
-    if(!candData || !callState.pc) return;
-    const ice = new RTCIceCandidate(candData);
-    if(callState.remoteDescSet){
-      await callState.pc.addIceCandidate(ice).catch(()=>{});
-    } else {
-      callState.pendingCandidates.push(ice);
-    }
-  });
-
-  return pc;
-}
-
-async function flushPendingCandidates(){
-  if(!callState.pc || !callState.remoteDescSet) return;
-  const list = callState.pendingCandidates.splice(0);
-  for(const ice of list){
-    await callState.pc.addIceCandidate(ice).catch(()=>{});
-  }
-}
-
-async function startOutgoingAudioCall(){
-  if(!me || !activeChatPeer || !rtdb) return toast('Audio call requires Realtime Database');
-  if(callState.active) return toast('Call already in progress');
-  const check = canPlaceOrReceiveAudioCall(activeChatPeer.id);
-  if(!check.ok) return toast(check.reason);
-
-  const peerId = activeChatPeer.id;
-  const peerName = activeChatPeer.name || 'User';
-  const peerPhoto = activeChatPeer.photo || '';
-  const roomId = getChatRoomId(me.uid, peerId);
-  const callRef = rtdb.ref(`calls/${roomId}`).push();
-  const callId = callRef.key;
-
-  callState = {
-    active: true,
-    callId,
-    roomId,
-    peerId,
-    peerName,
-    peerPhoto,
-    isCaller: true,
-    muted: false,
-    pc: null,
-    localStream: null,
-    callRef,
-    candidatesRef: null,
-    pendingCandidates: [],
-    remoteDescSet: false,
-    timerInterval: null,
-    connectedAt: 0
-  };
-  updateAudioCallOverlay(peerName, peerPhoto, 'Requesting mic...', false);
-
-  try{
-    const stream = await acquireLocalAudio();
-    callState.localStream = stream;
-    const pc = createPeerConnection(roomId, callId, 'caller', 'callee');
-    const offer = await pc.createOffer({ offerToReceiveAudio: true });
-    await pc.setLocalDescription(offer);
-
-    const callerName = userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member';
-    const callerPhoto = userProfile.photo || me.photoURL || '';
-    await callRef.set({
-      callerId: me.uid,
-      callerName,
-      callerPhoto,
-      calleeId: peerId,
-      status: 'ringing',
-      offer: { type: offer.type, sdp: offer.sdp },
-      createdAt: Date.now()
-    });
-
-    try{ callRef.onDisconnect().update({ status: 'ended', endedAt: Date.now() }).catch(()=>{}); }catch(_){}
-    clearTimeout(callTimeoutTimer);
-    callTimeoutTimer = setTimeout(() => {
-      if(callState.active && callState.callId === callId && !callState.remoteDescSet){
-        toast('No answer');
-        cleanupAudioCall(true, 'ended');
-      }
-    }, (audioCallConfig.ringTimeoutSec || 40) * 1000);
-    updateAudioCallOverlay(peerName, peerPhoto, 'Ringing...', false);
-
-    callRef.on('value', async snap => {
-      const data = snap.val();
-      if(!data || !callState.active) return;
-      if(data.status === 'declined'){
-        toast(`${peerName} declined the call`);
-        cleanupAudioCall(false, 'declined');
-        return;
-      }
-      if(data.status === 'ended'){
-        toast('Call ended');
-        cleanupAudioCall(false, 'ended');
-        return;
-      }
-      if(data.answer && callState.pc && !callState.remoteDescSet){
-        await callState.pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(()=>{});
-        callState.remoteDescSet = true;
-        await flushPendingCandidates();
-        updateAudioCallOverlay(peerName, peerPhoto, 'Connecting...', false);
-      }
-    });
-  }catch(err){
-    toast('Mic error: ' + (err.message || 'Permission denied'));
-    cleanupAudioCall(false, 'ended');
-  }
-}
-
-async function acceptIncomingAudioCall(){
-  if(!me || !rtdb || !callState.active || callState.isCaller) return;
-  const { roomId, callId, peerName, peerPhoto, callRef } = callState;
-  updateAudioCallOverlay(peerName, peerPhoto, 'Connecting...', false);
-
-  try{
-    const snap = await callRef.once('value');
-    const data = snap.val();
-    if(!data || !data.offer){
-      toast('Call expired');
-      return cleanupAudioCall(false, 'ended');
-    }
-
-    const stream = await acquireLocalAudio();
-    callState.localStream = stream;
-    const pc = createPeerConnection(roomId, callId, 'callee', 'caller');
-    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    callState.remoteDescSet = true;
-    await flushPendingCandidates();
-
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await callRef.update({
-      status: 'connected',
-      answer: { type: answer.type, sdp: answer.sdp },
-      answeredAt: Date.now()
-    });
-
-    callRef.on('value', s => {
-      const cur = s.val();
-      if(!cur || !callState.active) return;
-      if(cur.status === 'ended'){
-        toast('Call ended');
-        cleanupAudioCall(false, 'ended');
-      }
-    });
-  }catch(err){
-    toast('Mic error: ' + (err.message || 'Permission denied'));
-    cleanupAudioCall(true, 'declined');
-  }
-}
-
-let incomingCallRoomRefs = [];
-let callTimeoutTimer = null;
-
-function detachIncomingCallListeners(){
-  if(incomingCallWatcherRef){
-    try{ incomingCallWatcherRef.off(); }catch(_){}
-    incomingCallWatcherRef = null;
-  }
-  incomingCallRoomRefs.forEach(r => { try{ r.off(); }catch(_){} });
-  incomingCallRoomRefs = [];
-  if(callTimeoutTimer){ clearTimeout(callTimeoutTimer); callTimeoutTimer = null; }
-}
-
-function setupIncomingAudioCallListener(){
-  if(!rtdb || !me) return;
-  detachIncomingCallListeners();
-  incomingCallWatcherRef = rtdb.ref('calls');
-  incomingCallWatcherRef.on('child_added', roomSnap => {
-    const roomId = roomSnap.key;
-    if(!isUserParticipantInRoom(roomId, me.uid)) return;
-    const rRef = rtdb.ref(`calls/${roomId}`).limitToLast(1);
-    incomingCallRoomRefs.push(rRef);
-    rRef.on('child_added', callSnap => {
-      const data = callSnap.val();
-      const callId = callSnap.key;
-      if(!data || !callId) return;
-      if(data.calleeId !== me.uid || data.status !== 'ringing') return;
-      if(audioCallConfig.enabled === false) return;
-      if(Date.now() - (data.createdAt || 0) > ((audioCallConfig.ringTimeoutSec || 40) + 20) * 1000) return;
-      if(handledIncomingCallId === callId || callState.active) return;
-      if(isChatBlocked(data.callerId)) return;
-
-      handledIncomingCallId = callId;
-      const callerPeer = allUsers.find(u => u.id === data.callerId) || {
-        id: data.callerId,
-        name: data.callerName || 'Member',
-        photo: data.callerPhoto || ''
-      };
-      const cRef = rtdb.ref(`calls/${roomId}/${callId}`);
-      callState = {
-        active: true,
-        callId,
-        roomId,
-        peerId: data.callerId,
-        peerName: callerPeer.name,
-        peerPhoto: callerPeer.photo,
-        isCaller: false,
-        muted: false,
-        pc: null,
-        localStream: null,
-        callRef: cRef,
-        candidatesRef: null,
-        pendingCandidates: [],
-        remoteDescSet: false,
-        timerInterval: null,
-        connectedAt: 0
-      };
-      cRef.on('value', s => {
-        const cur = s.val();
-        if(!cur || !callState.active || callState.callId !== callId) return;
-        if(cur.status === 'ended'){
-          toast('Caller ended the call');
-          cleanupAudioCall(false, 'ended');
-        }
-      });
-      updateAudioCallOverlay(callerPeer.name, callerPeer.photo, 'Incoming audio call...', true);
-    });
-  });
-}
-
-$('#chatAudioCallBtn').onclick = startOutgoingAudioCall;
-$('#acMuteBtn').onclick = () => {
-  if(!callState.localStream) return;
-  callState.muted = !callState.muted;
-  callState.localStream.getAudioTracks().forEach(t => { t.enabled = !callState.muted; });
-  $('#acMuteBtn').classList.toggle('on', callState.muted);
-  toast(callState.muted ? 'Microphone muted' : 'Microphone unmuted');
-};
-$('#acHangupBtn').onclick = () => cleanupAudioCall(true, 'ended');
-$('#acAcceptBtn').onclick = acceptIncomingAudioCall;
-$('#acDeclineBtn').onclick = () => cleanupAudioCall(true, 'declined');
-window.addEventListener('pagehide', () => {
-  if(activeChatRoomId){
-    setMyTypingStatus(false);
-    cleanupSeenMessagesInRoom(activeChatRoomId);
-  }
-});
-
 async function sendMessagePayloadToRoom(roomId, payload, failedLocalId = null){
   await rtdb.ref(`chats/${roomId}`).push(payload);
   if(failedLocalId && Array.isArray(failedMsgsByRoom[roomId])){
@@ -6150,6 +5781,71 @@ $('#snapList').onclick = e => {
 };
 
 /* ---------- LANGUAGES BOTTOM-UP SHEET ---------- */
+const HINDI_HOME_DUTY = {
+  todayLabel: 'आज की उपस्थिति',
+  checkIn: 'चेक इन',
+  checkedIn: 'चेक इन हो गया',
+  markDuty: 'ड्यूटी दर्ज करें',
+  markedToday: 'आज दर्ज',
+  otTitle: 'ओटी समय',
+  otSub: 'अतिरिक्त घंटे',
+  dutyIn: 'ड्यूटी इन',
+  dutyOut: 'ड्यूटी आउट',
+  totalPresent: 'कुल उपस्थित',
+  otThisMonth: 'इस माह ओटी',
+  legendPresent: 'उपस्थित',
+  legendOt: 'ओटी / अतिरिक्त',
+  dutyTitle: 'ड्यूटी विवरण',
+  dutyDays: 'मासिक ड्यूटी दिन (नियम आधार)',
+  dutySalary: 'मासिक वेतन (₹)',
+  dutyTimeIn: 'ड्यूटी समय: इन',
+  dutyTimeOut: 'ड्यूटी समय: आउट',
+  lunchHours: 'लंच समय (घंटे)',
+  save: 'सेव करें'
+};
+
+function applyHindiScopeUI(isHi){
+  // केवल Home (#v-home) और Duty Details (#scr-duty) पर हिंदी लागू; बाकी पेज अंग्रेज़ी में
+  const todayLbl = $('#todayLabel');
+  if(todayLbl && !todayLbl.dataset.enText) todayLbl.dataset.enText = todayLbl.textContent;
+  if(todayLbl){
+    const base = isHi ? HINDI_HOME_DUTY.todayLabel : (todayLbl.dataset.enText || "Today's Attendance");
+    const d = new Date();
+    const wk = d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', { weekday: 'short' });
+    const mo = d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', { month: 'short' });
+    todayLbl.textContent = `${base} • ${wk}, ${mo} ${d.getDate()}`;
+  }
+
+  const checkInSub = $('#checkInSub');
+  if(checkInSub) checkInSub.textContent = isHi ? (isTodayCheckInCompleted() ? HINDI_HOME_DUTY.markedToday : HINDI_HOME_DUTY.markDuty) : (isTodayCheckInCompleted() ? 'Marked today' : 'Mark duty');
+  const checkInTitle = $('#checkInTitle');
+  if(checkInTitle) checkInTitle.textContent = isHi ? (isTodayCheckInCompleted() ? HINDI_HOME_DUTY.checkedIn : HINDI_HOME_DUTY.checkIn) : (isTodayCheckInCompleted() ? 'Checked In' : 'Check In');
+
+  const otCardH4 = $('#homeOtTimeBtn h4');
+  const otCardP = $('#homeOtTimeBtn p');
+  if(otCardH4) otCardH4.textContent = isHi ? HINDI_HOME_DUTY.otTitle : 'OT Time';
+  if(otCardP) otCardP.textContent = isHi ? HINDI_HOME_DUTY.otSub : 'Extra hours';
+
+  const inLbl = $('.status-box.in .txt p');
+  const outLbl = $('.status-box.out .txt p');
+  if(inLbl) inLbl.textContent = isHi ? HINDI_HOME_DUTY.dutyIn : 'DUTY IN';
+  if(outLbl) outLbl.textContent = isHi ? HINDI_HOME_DUTY.dutyOut : 'DUTY OUT';
+
+  const presLbl = $('.summary-box.present .txt p');
+  const otLbl = $('.summary-box.ot .txt p');
+  if(presLbl) presLbl.textContent = isHi ? HINDI_HOME_DUTY.totalPresent : 'Total Present';
+  if(otLbl) otLbl.textContent = isHi ? HINDI_HOME_DUTY.otThisMonth : 'OT This Month';
+
+  const legends = $$('#v-home .present-legend');
+  if(legends[0]) legends[0].lastChild.textContent = isHi ? ' ' + HINDI_HOME_DUTY.legendPresent : ' Present';
+  if(legends[1]) legends[1].lastChild.textContent = isHi ? ' ' + HINDI_HOME_DUTY.legendOt : ' OT / Extra';
+
+  const dutyHeadH2 = $('#scr-duty .pg-head h2');
+  const dutySaveBtn = $('#saveDutyBtn');
+  if(dutyHeadH2) dutyHeadH2.textContent = isHi ? HINDI_HOME_DUTY.dutyTitle : 'Duty Details';
+  if(dutySaveBtn && dutySaveBtn.textContent !== 'Saving...') dutySaveBtn.textContent = isHi ? HINDI_HOME_DUTY.save : 'Save';
+}
+
 function syncLanguageUI(){
   const isHi = selectedLang === 'hi';
   document.documentElement.lang = isHi ? 'hi' : 'en';
@@ -6157,6 +5853,7 @@ function syncLanguageUI(){
   $('#langCheckEn').textContent = !isHi ? '✓' : '';
   $('#langCheckHi').textContent = isHi ? '✓' : '';
   $$('#langSheet .lang-opt-btn').forEach(b => b.classList.toggle('on', b.dataset.lang === selectedLang));
+  applyHindiScopeUI(isHi);
 }
 
 function openLangSheet(){
@@ -6207,7 +5904,7 @@ function syncSharedReelState(){
   }
   if(cmtBtn){
     const sp = cmtBtn.querySelector('span');
-    if(sp) sp.textContent = Object.keys(commentsMap[rid] || {}).length;
+    if(sp) sp.textContent = getMergedCommentsForReel(rid).length;
   }
   if(saveBtn){
     saveBtn.classList.toggle('on', !!savedReels[rid]);
@@ -6247,13 +5944,13 @@ $('#gamesFourGrid').onclick = e => {
   const catalogItem = GAME_CATALOG.find(c => c.key === gameKey);
   if(!catalogItem) return;
 
-  const isEnabled = adminGameSettings[catalogItem.enabledKey] !== false;
+  const cfg = gamesConfigMap[gameKey] || { name: catalogItem.defaultName, enabled: true };
+  const isEnabled = (adminGameSettings[catalogItem.enabledKey] !== false) && (cfg.enabled !== false);
   if(!isEnabled){
     toast('Coming Soon');
     return;
   }
 
-  const cfg = gamesConfigMap[gameKey] || { name: catalogItem.defaultName };
   if(catalogItem.gameType === 'ttt'){
     openTicTacToeScreen(catalogItem.mode, cfg.name || catalogItem.defaultName);
   } else if(catalogItem.gameType === 'guti'){
@@ -6286,8 +5983,10 @@ function startApp(){
   if(appStarted) return;
   appStarted = true;
   sessionReelOrderByCat = {};
-  selectedLang = 'en';
+  const cachedPackEarly = readCache(CACHE_KEYS.USER_DOC, null);
+  selectedLang = (cachedPackEarly?.raw?.language === 'hi') ? 'hi' : 'en';
   syncLanguageUI();
+  applyBrandUI();
   applyAccessControlUI();
   syncDutyLocksUI();
   const initialTab = isTabAllowed('home')
@@ -6313,7 +6012,6 @@ function startApp(){
   startClockLoop();
   setupBannerSync();
   updateOnlineCounts();
-  setupAudioCallConfigSync();
   setupPresenceAndChats();
 
   try{
@@ -6368,6 +6066,7 @@ function go(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#nav').classList.toggle('dark', v === 'reels');
   if(v === 'reels'){
+    $('#reelsCatBar')?.classList.remove('bar-hidden');
     renderReelCategoryBar();
     renderReels(false);
     applyWindowAroundReel(activeReelIndex || 0);
@@ -6377,7 +6076,14 @@ function go(v){
     renderGamesGrid();
     updateOnlineCounts();
   }
-  if(v === 'home' || v === 'history') renderSyncedBanners(false);
+  if(v === 'home'){
+    applyBrandUI();
+    updateRealtime();
+    updateTotalPresentSummary();
+    if(calYear !== null && calMonth !== null) renderCalendar(calYear, calMonth);
+    renderSyncedBanners(false);
+  }
+  if(v === 'history') renderSyncedBanners(false);
 }
 $$('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 
@@ -6521,14 +6227,51 @@ function paintLikes(){
     if(sp) sp.textContent = totalCount;
   });
 }
+function getMergedCommentsForReel(reelId){
+  const merged = new Map();
+  const rtdbObj = commentsMap[reelId] || {};
+  Object.entries(rtdbObj).forEach(([cid, val]) => {
+    if(!val) return;
+    merged.set(String(cid), { cid: String(cid), source: 'rtdb', ...val });
+  });
+  const postObj = getReelById(reelId);
+  const fsArr = Array.isArray(postObj?.comments) ? postObj.comments : [];
+  fsArr.forEach((c, i) => {
+    if(!c) return;
+    const key = String(c.id || `fs_${i}`);
+    if(!merged.has(key)){
+      merged.set(key, {
+        cid: key,
+        source: 'fs',
+        uid: c.uid || '',
+        name: c.authorName || c.name || 'Member',
+        authorName: c.authorName || c.name || 'Member',
+        photo: c.photo || '',
+        text: c.text || '',
+        ts: c.ts || 0
+      });
+    }
+  });
+  const localArr = Array.isArray(localCommentsByReel[reelId]) ? localCommentsByReel[reelId] : [];
+  localArr.forEach(c => {
+    if(!c) return;
+    const alreadyInRtdb = [...merged.values()].some(x =>
+      (c.cid && x.cid === c.cid) ||
+      (x.uid === c.uid && x.text === c.text && Math.abs((x.ts || 0) - (c.ts || 0)) < 15000)
+    );
+    if(!alreadyInRtdb){
+      merged.set(String(c.cid), { ...c, source: 'local' });
+    }
+  });
+  return [...merged.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+}
+
 function paintComments(){
   $$('.reel').forEach(r => {
     const rid = r.dataset.id;
-    const rtdbCount = Object.keys(commentsMap[rid] || {}).length;
-    const postObj = getReelById(rid);
-    const fsCount = Array.isArray(postObj?.comments) ? postObj.comments.length : 0;
+    const list = getMergedCommentsForReel(rid);
     const sp = r.querySelector('.comment span');
-    if(sp) sp.textContent = Math.max(rtdbCount, fsCount);
+    if(sp) sp.textContent = list.length;
   });
   if(activeCommentReelId) renderCommentsList(activeCommentReelId);
 }
@@ -6567,9 +6310,7 @@ function closeCommentSheet(){
   $('#cmtBackdrop').classList.remove('on');
 }
 function renderCommentsList(reelId){
-  const entries = Object.entries(commentsMap[reelId] || {})
-    .map(([cid, val]) => ({cid, ...(val || {})}))
-    .sort((a,b) => (a.ts || 0) - (b.ts || 0));
+  const entries = getMergedCommentsForReel(reelId);
 
   $('#cmtList').innerHTML = entries.length
     ? entries.map(c => {
@@ -6592,14 +6333,23 @@ function renderCommentsList(reelId){
 
 $('#cmtList').onclick = async e => {
   const delBtn = e.target.closest('.cmt-del');
-  if(!delBtn || !me || !activeCommentReelId || !rtdb) return;
+  if(!delBtn || !me || !activeCommentReelId) return;
   const cid = delBtn.dataset.cid;
   const target = commentsMap[activeCommentReelId]?.[cid];
   if(!target || target.uid !== me.uid) return;
+  const reelId = activeCommentReelId;
+  localCommentsByReel[reelId] = (localCommentsByReel[reelId] || []).filter(x => x.cid !== cid);
+  if(commentsMap[reelId]) delete commentsMap[reelId][cid];
+  const postObj = posts.find(p => p.id === reelId);
+  if(postObj && Array.isArray(postObj.comments)){
+    postObj.comments = postObj.comments.filter(c => c.id !== cid);
+    if(db) db.collection('posts').doc(reelId).set({ comments: postObj.comments }, { merge: true }).catch(()=>{});
+  }
+  paintComments();
   try{
-    await rtdb.ref(`comments/${activeCommentReelId}/${cid}`).remove();
+    if(rtdb) await rtdb.ref(`comments/${reelId}/${cid}`).remove();
     toast('Comment deleted');
-  }catch(err){ toast('Failed to delete comment: ' + err.message); }
+  }catch(err){ toast('Deleted locally'); }
 };
 
 $('#cmtCloseBtn').onclick = closeCommentSheet;
@@ -6608,33 +6358,55 @@ $('#cmtForm').onsubmit = async e => {
   e.preventDefault();
   if(!me || !activeCommentReelId) return;
   if(accessControl.allowReelInteract === false) return toast('Reel comments disabled by Admin');
-  if(!rtdb) return toast('Comments require Realtime Database');
+  const reelId = activeCommentReelId;
   const txt = $('#cmtInput').value.trim().slice(0, 130);
   if(!txt) return;
   const authorName = userProfile.name || me.displayName || me.email?.split('@')[0] || 'Member';
-  try{
-    const pushed = await rtdb.ref(`comments/${activeCommentReelId}`).push({
-      uid: me.uid,
-      name: authorName,
-      authorName,
-      photo: userProfile.photo || me.photoURL || '',
-      text: txt,
-      ts: Date.now()
-    });
-    const postObj = posts.find(p => p.id === activeCommentReelId);
-    if(postObj){
-      const nextCmts = [...(Array.isArray(postObj.comments) ? postObj.comments : []), {
-        id: pushed.key || ('c_' + Date.now()),
+  const photoUrl = userProfile.photo || me.photoURL || '';
+  const nowTs = Date.now();
+  const tempId = 'c_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
+
+  const localEntry = { cid: tempId, uid: me.uid, name: authorName, authorName, photo: photoUrl, text: txt, ts: nowTs };
+  localCommentsByReel[reelId] = [...(localCommentsByReel[reelId] || []), localEntry];
+  $('#cmtInput').value = '';
+  updateCommentCounter();
+  paintComments();
+  $('#cmtList').scrollTop = $('#cmtList').scrollHeight;
+
+  let pushedKey = tempId;
+  if(rtdb){
+    try{
+      const pushed = await rtdb.ref(`comments/${reelId}`).push({
         uid: me.uid,
+        name: authorName,
         authorName,
-        text: txt
-      }];
-      db.collection('posts').doc(activeCommentReelId).set({ comments: nextCmts }, { merge: true }).catch(()=>{});
-    }
-    $('#cmtInput').value = '';
-    updateCommentCounter();
-    $('#cmtList').scrollTop = $('#cmtList').scrollHeight;
-  }catch(err){ toast('Failed to post comment: ' + err.message); }
+        photo: photoUrl,
+        text: txt,
+        ts: nowTs
+      });
+      if(pushed && pushed.key){
+        pushedKey = pushed.key;
+        if(!commentsMap[reelId]) commentsMap[reelId] = {};
+        commentsMap[reelId][pushed.key] = { uid: me.uid, name: authorName, authorName, photo: photoUrl, text: txt, ts: nowTs };
+        localCommentsByReel[reelId] = (localCommentsByReel[reelId] || []).filter(x => x.cid !== tempId);
+      }
+    }catch(_){}
+  }
+
+  const postObj = posts.find(p => p.id === reelId);
+  if(postObj && db){
+    const nextCmts = [...(Array.isArray(postObj.comments) ? postObj.comments : []), {
+      id: pushedKey,
+      uid: me.uid,
+      authorName,
+      photo: photoUrl,
+      text: txt,
+      ts: nowTs
+    }];
+    postObj.comments = nextCmts;
+    db.collection('posts').doc(reelId).set({ comments: nextCmts }, { merge: true }).catch(()=>{});
+  }
+  paintComments();
 };
 
 /* ---------- SHARE SHEET ---------- */
@@ -6787,10 +6559,6 @@ $('#reelMenuBackdrop').onclick = closeReelMenuSheet;
 $('#fsCloseBtn').onclick = closeFullscreen;
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape'){
-    if(callState.active){
-      cleanupAudioCall(true, callState.isCaller ? 'ended' : 'declined');
-      return;
-    }
     closeFullscreen();
   }
 });
@@ -6850,7 +6618,13 @@ async function handleReelClick(e){
     paintLikes();
     syncSharedReelState();
     if(rtdb){
-      rtdb.ref(`likes/${id}/${me.uid}`).set(willLike ? true : null).catch(()=>{});
+      rtdb.ref(`likes/${id}/${me.uid}`).set(willLike ? true : null).catch(()=>{
+        if(willLike) delete likes[id][me.uid];
+        else likes[id][me.uid] = true;
+        paintLikes();
+        syncSharedReelState();
+        toast('Could not sync like');
+      });
     }
     return;
   }
@@ -7008,9 +6782,12 @@ $('#saveEditBtn').onclick = async () => {
       }
     }
     const workVal = $('#eWork').value.trim().slice(0, 30);
-    const ageVal = $('#eAge').value.trim().slice(0, 2);
-    const mobileVal = $('#eMobile').value.trim().slice(0, 15);
-    const whatsappVal = $('#eWhatsapp').value.trim().slice(0, 15);
+    const ageDigits = $('#eAge').value.replace(/\D/g, '').slice(0, 2);
+    const ageVal = ageDigits ? String(Math.min(99, parseInt(ageDigits, 10) || 0)) : '';
+    const mobDigits = $('#eMobile').value.replace(/\D/g, '');
+    const waDigits = $('#eWhatsapp').value.replace(/\D/g, '');
+    const mobileVal = mobDigits ? (mobDigits.length > 10 && mobDigits.startsWith('91') ? '+' + mobDigits.slice(0, 12) : '+91' + mobDigits.slice(-10)) : '';
+    const whatsappVal = waDigits ? (waDigits.length > 10 && waDigits.startsWith('91') ? '+' + waDigits.slice(0, 12) : '+91' + waDigits.slice(-10)) : '';
     const stateVal = $('#eState').value.trim();
     const bioVal = $('#eBio').value.trim().slice(0, 175);
     const uidNumeric = String(userProfile.userId || '').replace(/\D/g, '').slice(0, 6);
@@ -7208,7 +6985,6 @@ $('#saveDutyBtn').onclick = async () => {
 
 $('#mLogoutBtn').onclick = async () => {
   try {
-    if(callState.active) await cleanupAudioCall(true, 'ended');
     if(activeChatRoomId) await cleanupSeenMessagesInRoom(activeChatRoomId);
     if(me && rtdb) await rtdb.ref(`presence/${me.uid}`).set({ online: false, lastSeen: Date.now() }).catch(()=>{});
     clearUserSessionCache();
@@ -7216,6 +6992,72 @@ $('#mLogoutBtn').onclick = async () => {
     show('welcome');
   } catch(e) { toast('Failed to log out: ' + e.message); }
 };
+
+(function initViewportAndBackHandling(){
+  const vv = window.visualViewport;
+  function syncViewport(){
+    const chatScr = $('#scr-chat');
+    if(!chatScr) return;
+    if(vv && chatScr.classList.contains('on')){
+      const kbHeight = Math.max(0, (window.innerHeight - vv.height - vv.offsetTop));
+      const isKb = kbHeight > 90;
+      chatScr.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+      chatScr.style.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`);
+      chatScr.classList.toggle('kb-open', isKb);
+      if(isKb){
+        const thread = $('#msgThread');
+        if(thread) thread.scrollTop = thread.scrollHeight;
+      }
+    } else {
+      chatScr.classList.remove('kb-open');
+      chatScr.style.removeProperty('--vvh');
+      chatScr.style.removeProperty('--vvt');
+    }
+  }
+  if(vv){
+    vv.addEventListener('resize', syncViewport);
+    vv.addEventListener('scroll', syncViewport);
+  }
+  window.addEventListener('resize', syncViewport);
+
+  // Keep a sentinel history entry ONLY when inside games so mobile Back triggers game back logic
+  function syncGameHistoryGuard(){
+    const inGame = Boolean($('#scr-tictactoe')?.classList.contains('on') || $('#scr-guti')?.classList.contains('on'));
+    try{
+      if(inGame && window.history?.state?.gbGameGuard !== 1){
+        window.history.pushState({ gbGameGuard: 1 }, '');
+      }
+    }catch(_){}
+  }
+
+  const origShow = window.show;
+  const _showRef = show;
+  window.addEventListener('popstate', () => {
+    // Only Games (#scr-tictactoe, #scr-guti) use the exact same back button logic on mobile Back
+    if($('#scr-tictactoe')?.classList.contains('on')){
+      $('#tttBackBtn')?.click();
+      syncGameHistoryGuard();
+      return;
+    }
+    if($('#scr-guti')?.classList.contains('on')){
+      $('#gutiBackBtn')?.click();
+      syncGameHistoryGuard();
+      return;
+    }
+  });
+
+  // Hook game screen opens so mobile Back intercepts cleanly
+  const _origOpenTtt = typeof openTicTacToeScreen === 'function' ? openTicTacToeScreen : null;
+  const _origOpenGuti = typeof openGutiScreen === 'function' ? openGutiScreen : null;
+  const _origShowFn = show;
+  show = function(id){
+    _showRef(id);
+    if(id === 'scr-tictactoe' || id === 'scr-guti'){
+      syncGameHistoryGuard();
+    }
+  };
+})();
+
 </script>
 </body>
 </html>
