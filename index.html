@@ -2715,6 +2715,7 @@ function syncAdminLegalSubtitlesUI(){
 function applyAdminConfigData(data){
   if(!data || typeof data !== 'object') return;
   applyAdminImgbbKey(data);
+  syncTurnTimersFromAdminConfig(data);
 
   if(data.accessControl && typeof data.accessControl === 'object'){
     applyAccessControlPayload(data.accessControl);
@@ -2812,6 +2813,7 @@ function setupAdminLinksAndContactsSync(){
     db.collection('appConfig').doc('accessControl'),
     db.collection('appConfig').doc('gameSettings'),
     db.collection('appConfig').doc('gameLogos'),
+    db.collection('appConfig').doc('turnTimers'),
     db.collection('appConfig').doc('chatBg')
   ];
 
@@ -2819,7 +2821,8 @@ function setupAdminLinksAndContactsSync(){
     subs.push(ref.onSnapshot(doc => {
       if(doc && doc.exists){
         if(doc.id === 'accessControl') applyAccessControlPayload(doc.data());
-        else if(doc.id === 'gameSettings') applyGameSettingsPayload(doc.data());
+        else if(doc.id === 'gameSettings'){ applyGameSettingsPayload(doc.data()); syncTurnTimersFromAdminConfig(doc.data()); }
+        else if(doc.id === 'turnTimers'){ syncTurnTimersFromAdminConfig(doc.data()); }
         else if(doc.id === 'gameLogos') applyGameSettingsPayload({ gameLogos: doc.data() });
         else if(doc.id === 'chatBg'){
           const d = doc.data() || {};
@@ -2848,6 +2851,12 @@ function setupAdminLinksAndContactsSync(){
           applyAdminConfigData(val);
         } else {
           brandingLoaded = true;
+        }
+      });
+      rtdb.ref('appConfig/turnTimers').on('value', snap => {
+        const tv = snap.val();
+        if(tv && typeof tv === 'object'){
+          syncTurnTimersFromAdminConfig({ turnTimers: tv });
         }
       });
     }catch(e){}
@@ -3709,6 +3718,10 @@ $('#tttSoundBtn').onclick = () => {
 };
 
 $('#tttBackBtn').onclick = () => {
+  if(tttMode === 'online'){
+    broadcastAndAbortOnlineGame('Opponent left the game');
+    return;
+  }
   if(hasAnyMoveOnBoard()){
     openTttBackModal();
     return;
@@ -3720,6 +3733,10 @@ $('#tttBackBtn').onclick = () => {
 
 $('#tttBackCancelBtn').onclick = () => closeTttBackModal();
 $('#tttBackYesBtn').onclick = () => {
+  if(tttMode === 'online'){
+    broadcastAndAbortOnlineGame('Opponent left the game');
+    return;
+  }
   clearTttTimers();
   closeTttBackModal();
   closeTttResultModal();
@@ -4425,6 +4442,10 @@ function openGutiScreen(mode = 'manual', customTitle = '') {
 }
 
 $('#gutiBackBtn').onclick = () => {
+  if (gutiMode === 'online') {
+    broadcastAndAbortOnlineGame('Opponent left the game');
+    return;
+  }
   if (gutiHasMoved) {
     openGutiBackModal();
     return;
@@ -4438,6 +4459,10 @@ $('#gutiBackBtn').onclick = () => {
 
 $('#gutiBackCancelBtn').onclick = () => closeGutiBackModal();
 $('#gutiBackYesBtn').onclick = () => {
+  if (gutiMode === 'online') {
+    broadcastAndAbortOnlineGame('Opponent left the game');
+    return;
+  }
   clearGutiAiTimers();
   closeGutiBackModal();
   closeGutiResultModal();
@@ -5233,6 +5258,28 @@ window.addEventListener('online', () => {
 });
 window.addEventListener('offline', () => {
   updateSyncQueueIndicatorUI();
+  if((tttMode === 'online' || gutiMode === 'online') && !rtReconnectGraceTimer){
+    toast('Reconnecting (8s)...');
+    rtReconnectGraceTimer = setTimeout(() => {
+      rtReconnectGraceTimer = null;
+      if(!navigator.onLine && (tttMode === 'online' || gutiMode === 'online')){
+        abortOnlineGameToChatroom('No internet connection — game closed');
+      }
+    }, RT_RECONNECT_GRACE_MS);
+  }
+});
+window.addEventListener('online', () => {
+  if(rtReconnectGraceTimer){ clearTimeout(rtReconnectGraceTimer); rtReconnectGraceTimer = null; }
+});
+window.addEventListener('pagehide', () => {
+  if(tttMode === 'online' || gutiMode === 'online'){
+    broadcastAndAbortOnlineGame('Opponent left the app');
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if(tttMode === 'online' || gutiMode === 'online'){
+    broadcastAndAbortOnlineGame('Opponent left the app');
+  }
 });
 
 $('#calPrevBtn').onclick = () => {
@@ -5477,6 +5524,21 @@ function setupPresenceAndChats(){
       renderSnapList();
       if(activeChatPeer) syncChatHeaderAndBlockUI();
       if(activeShareReelId) renderShareUsersList();
+      if((tttMode === 'online' || gutiMode === 'online') && activeChatPeer?.id){
+        if(!isUserOnline(activeChatPeer.id)){
+          if(!rtReconnectGraceTimer){
+            rtReconnectGraceTimer = setTimeout(() => {
+              rtReconnectGraceTimer = null;
+              if((tttMode === 'online' || gutiMode === 'online') && activeChatPeer?.id && !isUserOnline(activeChatPeer.id)){
+                abortOnlineGameToChatroom('Opponent disconnected — game closed');
+              }
+            }, RT_RECONNECT_GRACE_MS);
+          }
+        } else if(rtReconnectGraceTimer){
+          clearTimeout(rtReconnectGraceTimer);
+          rtReconnectGraceTimer = null;
+        }
+      }
     });
 
     syncMyUserRoomsFromUsersList();
@@ -7342,8 +7404,179 @@ let rtGameType = null; // 'ttt' | 'guti'
 let rtInviteRef = null;
 let pendingGameInvite = null;
 
+let rtGameSessionRootRef = null;
+let rtGameDisconnectRegistered = false;
+let rtReconnectGraceTimer = null;
+let rtTurnTimer = null;
+let rtLastInviteSentAt = 0;
+let rtMatchId = '';
+const cachedTurnTimers = readCache('gb_cache_turn_timers_v1', null);
+if(cachedTurnTimers && typeof cachedTurnTimers === 'object'){
+  rtTurnLimitsMs = {
+    ttt: normalizeTurnLimitMs(cachedTurnTimers.ttt, DEFAULT_TTT_TURN_LIMIT_MS),
+    guti: normalizeTurnLimitMs(cachedTurnTimers.guti, DEFAULT_GUTI_TURN_LIMIT_MS)
+  };
+}
+const RT_RECONNECT_GRACE_MS = 8000;
+const DEFAULT_TTT_TURN_LIMIT_MS = 35000;
+const DEFAULT_GUTI_TURN_LIMIT_MS = 35000;
+const RT_REMATCH_COOLDOWN_MS = 4000;
+
+let rtTurnLimitsMs = {
+  ttt: DEFAULT_TTT_TURN_LIMIT_MS,
+  guti: DEFAULT_GUTI_TURN_LIMIT_MS
+};
+
+function normalizeTurnLimitMs(rawVal, fallbackMs){
+  if(rawVal === undefined || rawVal === null || rawVal === '') return fallbackMs;
+  const num = Number(rawVal);
+  if(!isFinite(num) || num <= 0) return fallbackMs;
+  // Support either seconds (e.g. 20, 45, 60) or milliseconds (>= 1000)
+  const ms = num >= 1000 ? Math.round(num) : Math.round(num * 1000);
+  return Math.max(5000, Math.min(600000, ms));
+}
+
+function syncTurnTimersFromAdminConfig(data){
+  if(!data || typeof data !== 'object') return;
+  const gs = (data.gameSettings && typeof data.gameSettings === 'object') ? data.gameSettings : data;
+  const tt = (data.turnTimers && typeof data.turnTimers === 'object') ? data.turnTimers : {};
+
+  const tttRaw =
+    tt.tttTurnSec ?? tt.tttSec ?? tt.tttTurnLimitMs ?? tt.tttMs ?? tt.ttt ??
+    gs.tttTurnSec ?? gs.tttTurnLimitSec ?? gs.tttTurnTimerSec ?? gs.tttTurnLimitMs ?? gs.tttTimerMs ??
+    data.tttTurnSec ?? data.tttTurnLimitSec ?? data.tttTurnTimerSec ?? data.tttTurnLimitMs ?? data.tttTimerMs;
+
+  const gutiRaw =
+    tt.gutiTurnSec ?? tt.gutiSec ?? tt.gutiTurnLimitMs ?? tt.gutiMs ?? tt.guti ??
+    gs.gutiTurnSec ?? gs.gutiTurnLimitSec ?? gs.gutiTurnTimerSec ?? gs.gutiTurnLimitMs ?? gs.gutiTimerMs ??
+    data.gutiTurnSec ?? data.gutiTurnLimitSec ?? data.gutiTurnTimerSec ?? data.gutiTurnLimitMs ?? data.gutiTimerMs;
+
+  const nextTtt = normalizeTurnLimitMs(tttRaw, rtTurnLimitsMs.ttt);
+  const nextGuti = normalizeTurnLimitMs(gutiRaw, rtTurnLimitsMs.guti);
+  const changed = nextTtt !== rtTurnLimitsMs.ttt || nextGuti !== rtTurnLimitsMs.guti;
+
+  rtTurnLimitsMs = { ttt: nextTtt, guti: nextGuti };
+  writeCache('gb_cache_turn_timers_v1', rtTurnLimitsMs);
+
+  if(changed){
+    if(tttMode === 'online' && rtGameType === 'ttt' && !tttOver){
+      armOnlineTurnTimer('ttt', rtGameRole, tttTurn);
+    }
+    if(gutiMode === 'online' && rtGameType === 'guti' && !gutiOver){
+      armOnlineTurnTimer('guti', rtGameRole, gutiTurn);
+    }
+  }
+}
+
+function clearRtGameTimers(){
+  if(rtReconnectGraceTimer){ clearTimeout(rtReconnectGraceTimer); rtReconnectGraceTimer = null; }
+  if(rtTurnTimer){ clearTimeout(rtTurnTimer); rtTurnTimer = null; }
+}
+
+function cleanupStaleGameSession(roomId, gameType){
+  if(!rtdb || !roomId) return;
+  const basePath = gameType ? `chats/${roomId}/gameSession/${gameType}` : `chats/${roomId}/gameSession`;
+  rtdb.ref(basePath).remove().catch(()=>{});
+}
+
+function getTurnLimitMsForGame(gameType){
+  if(gameType === 'ttt') return rtTurnLimitsMs.ttt || DEFAULT_TTT_TURN_LIMIT_MS;
+  if(gameType === 'guti') return rtTurnLimitsMs.guti || DEFAULT_GUTI_TURN_LIMIT_MS;
+  return DEFAULT_TTT_TURN_LIMIT_MS;
+}
+
+function armOnlineTurnTimer(gameType, myRole, currentTurn){
+  if(rtTurnTimer){ clearTimeout(rtTurnTimer); rtTurnTimer = null; }
+  if((gameType === 'ttt' && tttMode !== 'online') || (gameType === 'guti' && gutiMode !== 'online')) return;
+  if(!rtGameRef || (tttOver && gameType === 'ttt') || (gutiOver && gameType === 'guti')) return;
+  if(currentTurn !== myRole) return;
+  const limitMs = getTurnLimitMsForGame(gameType);
+  rtTurnTimer = setTimeout(() => {
+    if(!rtGameRef || !me) return;
+    const winCode = gameType === 'ttt'
+      ? (myRole === 'O' ? 'Y' : 'O')
+      : (myRole === 'R' ? 'B' : 'R');
+    rtGameRef.update({
+      over: true,
+      winner: winCode,
+      reason: 'timeout',
+      timeoutBy: me.uid,
+      ts: Date.now()
+    }).catch(()=>{});
+    toast('Turn timeout — match forfeited');
+  }, limitMs);
+}
+
+function abortOnlineGameToChatroom(reasonText = 'Game ended', roomToClean = '', typeToClean = ''){
+  const wasOnline = (tttMode === 'online' || gutiMode === 'online') && Boolean(rtGameRef || rtGameSessionRootRef);
+  const targetRoom = roomToClean || rtGameRoomId;
+  const targetType = typeToClean || rtGameType;
+  clearRtGameTimers();
+  clearTttTimers();
+  clearGutiAiTimers();
+  stopRealtimeGameSync();
+  closeTttBackModal();
+  closeTttResultModal();
+  closeGutiBackModal();
+  closeGutiResultModal();
+  if(targetRoom){
+    setTimeout(() => cleanupStaleGameSession(targetRoom, targetType), 1200);
+  }
+  if(wasOnline){
+    const onGameScr = $('#scr-tictactoe')?.classList.contains('on') || $('#scr-guti')?.classList.contains('on');
+    if(onGameScr){
+      show('scr-chat');
+      if(activeChatRoomId && chatsMap[activeChatRoomId]){
+        renderChatMessages(chatsMap[activeChatRoomId]);
+      }
+    }
+    toast(reasonText);
+  }
+}
+
+function broadcastAndAbortOnlineGame(reasonText = 'Opponent forfeited — you win'){
+  const sessionRef = rtGameSessionRootRef;
+  const activeRef = rtGameRef;
+  const targetRoom = rtGameRoomId;
+  const targetType = rtGameType;
+  if(rtdb && me && sessionRef){
+    try{
+      sessionRef.child('aborted').set({
+        by: me.uid,
+        reason: reasonText,
+        forfeit: true,
+        ts: Date.now()
+      }).catch(()=>{});
+    }catch(_){}
+  }
+  if(activeRef && (tttMode === 'online' || gutiMode === 'online')){
+    try{
+      activeRef.update({
+        action: 'cancel',
+        forfeit: true,
+        abortedBy: me?.uid || '',
+        reason: reasonText,
+        ts: Date.now()
+      }).catch(()=>{});
+    }catch(_){}
+  }
+  abortOnlineGameToChatroom('Game closed', targetRoom, targetType);
+}
+
 function stopRealtimeGameSync(){
-  if(rtGameRef){ try{ rtGameRef.off(); }catch(e){} rtGameRef = null; }
+  clearRtGameTimers();
+  if(rtGameRef){
+    try{ rtGameRef.onDisconnect().cancel().catch(()=>{}); }catch(_){}
+    try{ rtGameRef.off(); }catch(e){}
+    rtGameRef = null;
+  }
+  if(rtGameSessionRootRef){
+    try{ rtGameSessionRootRef.child('aborted').onDisconnect().cancel().catch(()=>{}); }catch(_){}
+    try{ rtGameSessionRootRef.off(); }catch(e){}
+    rtGameSessionRootRef = null;
+  }
+  rtGameDisconnectRegistered = false;
+  rtMatchId = '';
   rtGameRoomId = null;
   rtGameRole = null;
   rtGameType = null;
@@ -7361,6 +7594,12 @@ function clearGameInviteTimer(){
 function sendGameInviteFromChat(gameType){
   if(!me || !activeChatPeer || !rtdb) return toast('Live chat requires Realtime Database');
   if(isChatBlocked(activeChatPeer.id)) return toast('Chat is blocked');
+  const elapsedInvite = Date.now() - rtLastInviteSentAt;
+  if(elapsedInvite < RT_REMATCH_COOLDOWN_MS){
+    const waitSec = Math.ceil((RT_REMATCH_COOLDOWN_MS - elapsedInvite) / 1000);
+    return toast(`Please wait ${waitSec}s before sending another request`);
+  }
+  rtLastInviteSentAt = Date.now();
   const roomId = getChatRoomId(me.uid, activeChatPeer.id);
   const myName = userProfile.name || me.displayName || 'Member';
   const nowTs = Date.now();
@@ -7496,7 +7735,26 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
   rtGameType = gameType;
   rtGameRoomId = roomId;
   rtGameRole = myRole;
-  rtGameRef = rtdb.ref(`chats/${roomId}/gameSession/${gameType}`);
+  rtMatchId = `${roomId}_${gameType}_${Date.now()}`;
+  rtGameSessionRootRef = rtdb.ref(`chats/${roomId}/gameSession`);
+  rtGameRef = rtGameSessionRootRef.child(gameType);
+
+  if(me && rtdb){
+    try{
+      rtGameSessionRootRef.child('aborted').onDisconnect().set({
+        by: me.uid,
+        reason: 'Opponent disconnected',
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).catch(()=>{});
+      rtGameDisconnectRegistered = true;
+    }catch(_){}
+  }
+
+  rtGameSessionRootRef.child('aborted').on('value', snap => {
+    const ab = snap.val();
+    if(!ab || !ab.by || ab.by === me?.uid) return;
+    abortOnlineGameToChatroom(ab.reason || 'Opponent left the game');
+  });
 
   if(gameType === 'ttt'){
     tttMode = 'online';
@@ -7532,18 +7790,29 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       const res = checkTttOutcome(tttBoard);
       tttOver = Boolean(s.over || res);
       renderTttBoard(res?.line || []);
-      if(res && res.winner){
+      if(s.reason === 'timeout' && s.winner){
         tttOver = true;
+        clearRtGameTimers();
+        if(!$('#tttResultBackdrop').classList.contains('on')){
+          openTttResultModal(s.winner === myRole ? 'You Win!' : 'You Lose', `Player ${s.winner} Wins!`, 'Turn timeout forfeit.');
+        }
+      } else if(res && res.winner){
+        tttOver = true;
+        clearRtGameTimers();
         if(!$('#tttResultBackdrop').classList.contains('on')){
           openTttResultModal(res.winner === myRole ? 'You Win!' : 'You Lose', `Player ${res.winner} Wins!`, 'Match finished.');
         }
       } else if(res && res.draw){
         tttOver = true;
+        clearRtGameTimers();
         if(!$('#tttResultBackdrop').classList.contains('on')){
           openTttResultModal('Draw Match', "It's a Draw!", 'All 9 squares filled evenly.');
         }
       } else if(s.action === 'restart' && !tttOver){
         closeTttResultModal();
+        armOnlineTurnTimer('ttt', myRole, tttTurn);
+      } else {
+        armOnlineTurnTimer('ttt', myRole, tttTurn);
       }
     });
   } else {
@@ -7595,11 +7864,16 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       if(s.winner || !gutiBoard.includes('R') || !gutiBoard.includes('B')){
         const winCode = s.winner || (!gutiBoard.includes('R') ? 'B' : 'R');
         gutiOver = true;
+        clearRtGameTimers();
         if(!$('#gutiResultBackdrop').classList.contains('on')){
-          openGutiResultModal(winCode === myRole ? 'You Win!' : 'You Lose', winCode === 'B' ? 'Blue Wins!' : 'Red Wins!', 'Match finished.');
+          const subTxt = s.reason === 'timeout' ? 'Turn timeout forfeit.' : 'Match finished.';
+          openGutiResultModal(winCode === myRole ? 'You Win!' : 'You Lose', winCode === 'B' ? 'Blue Wins!' : 'Red Wins!', subTxt);
         }
       } else if(s.action === 'restart' && !gutiOver){
         closeGutiResultModal();
+        armOnlineTurnTimer('guti', myRole, gutiTurn);
+      } else {
+        armOnlineTurnTimer('guti', myRole, gutiTurn);
       }
     });
   }
