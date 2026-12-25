@@ -3719,7 +3719,7 @@ $('#tttSoundBtn').onclick = () => {
 
 $('#tttBackBtn').onclick = () => {
   if(tttMode === 'online'){
-    broadcastAndAbortOnlineGame('Opponent left the game');
+    openTttBackModal();
     return;
   }
   if(hasAnyMoveOnBoard()){
@@ -4443,7 +4443,7 @@ function openGutiScreen(mode = 'manual', customTitle = '') {
 
 $('#gutiBackBtn').onclick = () => {
   if (gutiMode === 'online') {
-    broadcastAndAbortOnlineGame('Opponent left the game');
+    openGutiBackModal();
     return;
   }
   if (gutiHasMoved) {
@@ -7507,10 +7507,26 @@ function armOnlineTurnTimer(gameType, myRole, currentTurn){
   }, limitMs);
 }
 
+function purgeRoomGameData(roomId, gameType){
+  if(!rtdb || !roomId) return Promise.resolve();
+  const tasks = [
+    rtdb.ref(`chats/${roomId}/gameSession`).remove().catch(()=>{}),
+    rtdb.ref(`chats/${roomId}/gameInvite`).remove().catch(()=>{})
+  ];
+  if(gameType){
+    tasks.push(rtdb.ref(`gameSessions/${roomId}/${gameType}`).remove().catch(()=>{}));
+  } else {
+    tasks.push(rtdb.ref(`gameSessions/${roomId}`).remove().catch(()=>{}));
+  }
+  return Promise.all(tasks);
+}
+
 function abortOnlineGameToChatroom(reasonText = 'Game ended', roomToClean = '', typeToClean = ''){
   const wasOnline = (tttMode === 'online' || gutiMode === 'online') && Boolean(rtGameRef || rtGameSessionRootRef);
   const targetRoom = roomToClean || rtGameRoomId;
   const targetType = typeToClean || rtGameType;
+  tttMode = 'manual';
+  gutiMode = 'manual';
   clearRtGameTimers();
   clearTttTimers();
   clearGutiAiTimers();
@@ -7520,7 +7536,7 @@ function abortOnlineGameToChatroom(reasonText = 'Game ended', roomToClean = '', 
   closeGutiBackModal();
   closeGutiResultModal();
   if(targetRoom){
-    setTimeout(() => cleanupStaleGameSession(targetRoom, targetType), 1200);
+    setTimeout(() => purgeRoomGameData(targetRoom, targetType), 350);
   }
   if(wasOnline){
     const onGameScr = $('#scr-tictactoe')?.classList.contains('on') || $('#scr-guti')?.classList.contains('on');
@@ -7534,32 +7550,31 @@ function abortOnlineGameToChatroom(reasonText = 'Game ended', roomToClean = '', 
   }
 }
 
-function broadcastAndAbortOnlineGame(reasonText = 'Opponent forfeited — you win'){
+function broadcastAndAbortOnlineGame(reasonText = 'Opponent left the game'){
   const sessionRef = rtGameSessionRootRef;
   const activeRef = rtGameRef;
   const targetRoom = rtGameRoomId;
   const targetType = rtGameType;
-  if(rtdb && me && sessionRef){
-    try{
-      sessionRef.child('aborted').set({
+  const p1 = (rtdb && me && sessionRef)
+    ? sessionRef.child('aborted').set({
         by: me.uid,
         reason: reasonText,
         forfeit: true,
         ts: Date.now()
-      }).catch(()=>{});
-    }catch(_){}
-  }
-  if(activeRef && (tttMode === 'online' || gutiMode === 'online')){
-    try{
-      activeRef.update({
+      }).catch(()=>{})
+    : Promise.resolve();
+  const p2 = (activeRef && (tttMode === 'online' || gutiMode === 'online'))
+    ? activeRef.update({
         action: 'cancel',
         forfeit: true,
         abortedBy: me?.uid || '',
         reason: reasonText,
         ts: Date.now()
-      }).catch(()=>{});
-    }catch(_){}
-  }
+      }).catch(()=>{})
+    : Promise.resolve();
+  Promise.all([p1, p2]).finally(() => {
+    if(targetRoom) purgeRoomGameData(targetRoom, targetType);
+  });
   abortOnlineGameToChatroom('Game closed', targetRoom, targetType);
 }
 
@@ -7613,6 +7628,8 @@ function sendGameInviteFromChat(gameType){
     ts: nowTs,
     expiresAt: nowTs + GAME_INVITE_TTL_MS
   };
+  // Delete old game session & invite data completely before sending New Game request
+  purgeRoomGameData(roomId, gameType);
   const inviteRef = rtdb.ref(`chats/${roomId}/gameInvite`);
   if(activeInviteWaitRef && activeInviteWaitCb){
     try{ activeInviteWaitRef.off('value', activeInviteWaitCb); }catch(_){}
@@ -7775,10 +7792,14 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       const s = snap.val();
       if(!s || rtGameType !== 'ttt') return;
       if(s.action === 'cancel'){
+        const rId = roomId;
+        tttMode = 'manual';
+        clearRtGameTimers();
         clearTttTimers();
         stopRealtimeGameSync();
         closeTttBackModal();
         closeTttResultModal();
+        purgeRoomGameData(rId, 'ttt');
         show('scr-chat');
         toast('Game closed by opponent');
         return;
@@ -7841,10 +7862,14 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       const s = snap.val();
       if(!s || rtGameType !== 'guti') return;
       if(s.action === 'cancel'){
+        const rId = roomId;
+        gutiMode = 'manual';
+        clearRtGameTimers();
         clearGutiAiTimers();
         stopRealtimeGameSync();
         closeGutiBackModal();
         closeGutiResultModal();
+        purgeRoomGameData(rId, 'guti');
         show('scr-chat');
         toast('Game closed by opponent');
         return;
