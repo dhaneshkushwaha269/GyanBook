@@ -3727,13 +3727,43 @@ $('#tttBackYesBtn').onclick = () => {
   go('history');
 };
 $('#tttCancelBtn').onclick = () => {
+  if(tttMode === 'online' && rtGameRef){
+    rtGameRef.update({ action: 'cancel', actionBy: me?.uid || '', ts: Date.now() }).catch(()=>{});
+    clearTttTimers();
+    stopRealtimeGameSync();
+    closeTttBackModal();
+    closeTttResultModal();
+    show('scr-chat');
+    return;
+  }
   clearTttTimers();
   closeTttBackModal();
   closeTttResultModal();
   show('main');
   go('history');
 };
-$('#tttNewGameBtn').onclick = () => resetTttGame();
+$('#tttNewGameBtn').onclick = () => {
+  if(tttMode === 'online' && rtGameRef){
+    const fresh = Array(9).fill('');
+    tttBoard = fresh;
+    tttTurn = 'O';
+    tttOver = false;
+    closeTttResultModal();
+    renderTttBoard([]);
+    rtGameRef.set({
+      board: fresh,
+      turn: 'O',
+      over: false,
+      winner: '',
+      draw: false,
+      action: 'restart',
+      actionBy: me?.uid || '',
+      ts: Date.now()
+    }).catch(()=>{});
+    return;
+  }
+  resetTttGame();
+};
 
 /* ---------- 16 GUTI GAME ---------- */
 const GUTI_NODES = [
@@ -3942,7 +3972,7 @@ function executeGutiStep(to, options = {}) {
       renderGutiBoard();
       if (gutiMode === 'online' && rtGameRef) {
         rtGameRef.set({
-          board: gutiBoard,
+          boardStr: serializeGutiBoard(gutiBoard),
           turn: pieceColor,
           chain: at,
           over: false,
@@ -3967,7 +3997,7 @@ function executeGutiStep(to, options = {}) {
     const isOver = Boolean(winner);
     gutiOver = isOver;
     rtGameRef.set({
-      board: gutiBoard,
+      boardStr: serializeGutiBoard(gutiBoard),
       turn: gutiTurn,
       chain: null,
       over: isOver,
@@ -4355,6 +4385,9 @@ function renderGutiBoard() {
           e.stopPropagation();
           if (gutiOver) return;
           if (gutiMode === 'ai' && (gutiAiThinking || gutiTurn !== 'B')) return;
+          if (gutiMode === 'online' && gutiTurn !== rtGameRole) {
+            return toast(`Wait for opponent's turn (${rtGameRole === 'R' ? 'Blue' : 'Red'})`);
+          }
           executeGutiStep(i);
         });
         g.append(hit);
@@ -4412,13 +4445,49 @@ $('#gutiBackYesBtn').onclick = () => {
   go('history');
 };
 $('#gutiCancelBtn').onclick = () => {
+  if(gutiMode === 'online' && rtGameRef){
+    rtGameRef.update({ action: 'cancel', actionBy: me?.uid || '', ts: Date.now() }).catch(()=>{});
+    clearGutiAiTimers();
+    stopRealtimeGameSync();
+    closeGutiBackModal();
+    closeGutiResultModal();
+    show('scr-chat');
+    return;
+  }
   clearGutiAiTimers();
   closeGutiBackModal();
   closeGutiResultModal();
   show('main');
   go('history');
 };
-$('#gutiNewGameBtn').onclick = () => resetGutiGame();
+$('#gutiNewGameBtn').onclick = () => {
+  if(gutiMode === 'online' && rtGameRef){
+    const fresh = Array(37).fill(null);
+    for (let i = 0; i <= 15; i++) fresh[i] = 'R';
+    for (let i = 21; i <= 36; i++) fresh[i] = 'B';
+    gutiBoard = fresh;
+    gutiTurn = 'R';
+    gutiSelected = null;
+    gutiMoves = [];
+    gutiChain = null;
+    gutiOver = false;
+    gutiHasMoved = false;
+    closeGutiResultModal();
+    renderGutiBoard();
+    rtGameRef.set({
+      boardStr: serializeGutiBoard(fresh),
+      turn: 'R',
+      chain: null,
+      over: false,
+      winner: '',
+      action: 'restart',
+      actionBy: me?.uid || '',
+      ts: Date.now()
+    }).catch(()=>{});
+    return;
+  }
+  resetGutiGame();
+};
 
 $('#gutiSoundBtn').onclick = () => {
   gutiSoundOn = !gutiSoundOn;
@@ -7405,6 +7474,23 @@ $('#gameInviteAcceptBtn')?.addEventListener('click', () => {
   startRealtimeGameMatch(inv.gameType, rId, inv.gameType === 'ttt' ? 'Y' : 'B', false);
 });
 
+function serializeGutiBoard(b){
+  return b.map(v => (v === 'R' || v === 'B') ? v : '.').join('');
+}
+function deserializeGutiBoard(str, fallbackArr){
+  if(typeof str === 'string' && str.length === 37){
+    return str.split('').map(ch => (ch === 'R' || ch === 'B') ? ch : null);
+  }
+  const out = Array(37).fill(null);
+  if(Array.isArray(fallbackArr)){
+    for(let i = 0; i < 37; i++){
+      const v = fallbackArr[i];
+      if(v === 'R' || v === 'B') out[i] = v;
+    }
+  }
+  return out;
+}
+
 function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
   stopRealtimeGameSync();
   rtGameType = gameType;
@@ -7425,11 +7511,20 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
     show('scr-tictactoe');
 
     if(isHost){
-      rtGameRef.set({ board: tttBoard, turn: 'O', over: false, winner: '', draw: false, ts: Date.now() }).catch(()=>{});
+      rtGameRef.set({ board: tttBoard, turn: 'O', over: false, winner: '', draw: false, action: '', ts: Date.now() }).catch(()=>{});
     }
     rtGameRef.on('value', snap => {
       const s = snap.val();
       if(!s || rtGameType !== 'ttt') return;
+      if(s.action === 'cancel'){
+        clearTttTimers();
+        stopRealtimeGameSync();
+        closeTttBackModal();
+        closeTttResultModal();
+        show('scr-chat');
+        toast('Game closed by opponent');
+        return;
+      }
       const arr = Array.isArray(s.board) ? s.board.slice(0, 9) : Array(9).fill('');
       while(arr.length < 9) arr.push('');
       tttBoard = arr.map(v => (v === 'O' || v === 'Y') ? v : '');
@@ -7439,16 +7534,22 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       renderTttBoard(res?.line || []);
       if(res && res.winner){
         tttOver = true;
-        openTttResultModal(res.winner === myRole ? 'You Win!' : 'You Lose', `Player ${res.winner} Wins!`, 'Match finished.');
+        if(!$('#tttResultBackdrop').classList.contains('on')){
+          openTttResultModal(res.winner === myRole ? 'You Win!' : 'You Lose', `Player ${res.winner} Wins!`, 'Match finished.');
+        }
       } else if(res && res.draw){
         tttOver = true;
-        openTttResultModal('Draw Match', "It's a Draw!", 'All 9 squares filled evenly.');
+        if(!$('#tttResultBackdrop').classList.contains('on')){
+          openTttResultModal('Draw Match', "It's a Draw!", 'All 9 squares filled evenly.');
+        }
+      } else if(s.action === 'restart' && !tttOver){
+        closeTttResultModal();
       }
     });
   } else {
     gutiMode = 'online';
     if(!gutiBoardDrawn) drawGutiBoardLines();
-    gutiBoard.fill(null);
+    gutiBoard = Array(37).fill(null);
     for (let i = 0; i <= 15; i++) gutiBoard[i] = 'R';
     for (let i = 21; i <= 36; i++) gutiBoard[i] = 'B';
     gutiTurn = 'R';
@@ -7465,14 +7566,21 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
     show('scr-guti');
 
     if(isHost){
-      rtGameRef.set({ board: gutiBoard, turn: 'R', chain: null, over: false, winner: '', ts: Date.now() }).catch(()=>{});
+      rtGameRef.set({ boardStr: serializeGutiBoard(gutiBoard), turn: 'R', chain: null, over: false, winner: '', action: '', ts: Date.now() }).catch(()=>{});
     }
     rtGameRef.on('value', snap => {
       const s = snap.val();
       if(!s || rtGameType !== 'guti') return;
-      if(Array.isArray(s.board)){
-        gutiBoard = s.board.map(v => v === 'R' || v === 'B' ? v : null);
+      if(s.action === 'cancel'){
+        clearGutiAiTimers();
+        stopRealtimeGameSync();
+        closeGutiBackModal();
+        closeGutiResultModal();
+        show('scr-chat');
+        toast('Game closed by opponent');
+        return;
       }
+      gutiBoard = deserializeGutiBoard(s.boardStr, s.board);
       gutiTurn = s.turn || 'R';
       gutiChain = (typeof s.chain === 'number') ? s.chain : null;
       if(gutiChain !== null && gutiTurn === myRole){
@@ -7487,7 +7595,11 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
       if(s.winner || !gutiBoard.includes('R') || !gutiBoard.includes('B')){
         const winCode = s.winner || (!gutiBoard.includes('R') ? 'B' : 'R');
         gutiOver = true;
-        openGutiResultModal(winCode === myRole ? 'You Win!' : 'You Lose', winCode === 'B' ? 'Blue Wins!' : 'Red Wins!', 'Match finished.');
+        if(!$('#gutiResultBackdrop').classList.contains('on')){
+          openGutiResultModal(winCode === myRole ? 'You Win!' : 'You Lose', winCode === 'B' ? 'Blue Wins!' : 'Red Wins!', 'Match finished.');
+        }
+      } else if(s.action === 'restart' && !gutiOver){
+        closeGutiResultModal();
       }
     });
   }
