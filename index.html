@@ -3513,8 +3513,8 @@ function renderTttBoard(winLine = []){
   if(!grid) return;
   grid.innerHTML = tttBoard.map((val, idx) => {
     const cls = ['ttt-cell'];
-    if(val === 'X') cls.push('x');
-    if(val === 'O') cls.push('o');
+    if(val === 'X' || val === 'O') cls.push('x');
+    if(val === 'Y') cls.push('o');
     if(winLine.includes(idx)) cls.push('win');
     return `<button class="${cls.join(' ')}" type="button" data-idx="${idx}" aria-label="Cell ${idx + 1}">${esc(val)}</button>`;
   }).join('');
@@ -3666,12 +3666,32 @@ $('#tttGrid').onclick = e => {
   if(isNaN(idx) || tttBoard[idx] !== '') return;
 
   if(tttMode === 'online'){
-    if(tttTurn !== rtGameRole || !rtGameRef) return;
-    tttBoard[idx] = rtGameRole;
-    playTttTone(rtGameRole);
-    const res = checkTttOutcome(tttBoard);
+    if(!rtGameRef || !rtGameRole) return;
+    if(tttTurn !== rtGameRole){
+      return toast(`Wait for opponent's turn (${tttTurn})`);
+    }
+    const nextBoard = [...tttBoard];
+    nextBoard[idx] = rtGameRole;
+    tttBoard = nextBoard;
+    playTttTone('O');
+    const res = checkTttOutcome(nextBoard);
     const nextTurn = rtGameRole === 'O' ? 'Y' : 'O';
-    rtGameRef.set({ board: tttBoard, turn: nextTurn, over: Boolean(res), ts: Date.now() }).catch(()=>{});
+    const winner = res?.winner || '';
+    const isDraw = Boolean(res?.draw);
+    const isOver = Boolean(res);
+    tttTurn = nextTurn;
+    tttOver = isOver;
+    renderTttBoard(res?.line || []);
+    if(isOver) playTttTone('win');
+    rtGameRef.set({
+      board: nextBoard,
+      turn: nextTurn,
+      over: isOver,
+      winner,
+      draw: isDraw,
+      lastBy: me?.uid || '',
+      ts: Date.now()
+    }).catch(err => toast('Move sync failed: ' + (err?.message || 'error')));
     return;
   }
 
@@ -3920,6 +3940,17 @@ function executeGutiStep(to, options = {}) {
       gutiSelected = at;
       gutiMoves = more;
       renderGutiBoard();
+      if (gutiMode === 'online' && rtGameRef) {
+        rtGameRef.set({
+          board: gutiBoard,
+          turn: pieceColor,
+          chain: at,
+          over: false,
+          winner: '',
+          lastBy: me?.uid || '',
+          ts: Date.now()
+        }).catch(()=>{});
+      }
       return 'chain';
     }
   }
@@ -3929,6 +3960,24 @@ function executeGutiStep(to, options = {}) {
   gutiMoves = [];
   gutiTurn = pieceColor === 'R' ? 'B' : 'R';
   renderGutiBoard();
+
+  if (gutiMode === 'online' && rtGameRef) {
+    const noMovesLeft = !hasGutiMove(gutiTurn);
+    const winner = noMovesLeft ? pieceColor : (!gutiBoard.includes('R') ? 'B' : (!gutiBoard.includes('B') ? 'R' : ''));
+    const isOver = Boolean(winner);
+    gutiOver = isOver;
+    rtGameRef.set({
+      board: gutiBoard,
+      turn: gutiTurn,
+      chain: null,
+      over: isOver,
+      winner,
+      lastBy: me?.uid || '',
+      ts: Date.now()
+    }).catch(err => toast('Guti sync failed: ' + (err?.message || 'error')));
+    if (isOver) endGutiGame(winner);
+    return true;
+  }
 
   if (!hasGutiMove(gutiTurn)) {
     endGutiGame(pieceColor);
@@ -4277,12 +4326,16 @@ function renderGutiBoard() {
         e.stopPropagation();
         if (gutiOver) return;
         if (gutiMode === 'ai' && (gutiAiThinking || gutiTurn !== 'B')) return;
+        if (gutiMode === 'online' && gutiTurn !== rtGameRole) {
+          return toast(`Wait for opponent's turn (${rtGameRole === 'R' ? 'Blue' : 'Red'})`);
+        }
         if (gutiChain !== null) {
           if (i === gutiChain) { gutiSelected = i; gutiMoves = calcGutiMoves(i).filter(x => x.jumpOver !== null); renderGutiBoard(); }
           return;
         }
         if (gutiSelected !== null && gutiMoves.some(x => x.to === i)) return executeGutiStep(i);
         if (gutiBoard[i] !== gutiTurn) return;
+        if (gutiMode === 'online' && gutiBoard[i] !== rtGameRole) return;
         if (gutiSelected === i) { gutiSelected = null; gutiMoves = []; }
         else { gutiSelected = i; gutiMoves = calcGutiMoves(i); }
         renderGutiBoard();
@@ -7229,12 +7282,19 @@ function stopRealtimeGameSync(){
 
 let activeInviteWaitRef = null;
 let activeInviteWaitCb = null;
+let gameInviteTimer = null;
+const GAME_INVITE_TTL_MS = 15000;
+
+function clearGameInviteTimer(){
+  if(gameInviteTimer){ clearInterval(gameInviteTimer); gameInviteTimer = null; }
+}
 
 function sendGameInviteFromChat(gameType){
   if(!me || !activeChatPeer || !rtdb) return toast('Live chat requires Realtime Database');
   if(isChatBlocked(activeChatPeer.id)) return toast('Chat is blocked');
   const roomId = getChatRoomId(me.uid, activeChatPeer.id);
   const myName = userProfile.name || me.displayName || 'Member';
+  const nowTs = Date.now();
   const payload = {
     gameType,
     roomId,
@@ -7242,34 +7302,49 @@ function sendGameInviteFromChat(gameType){
     fromName: myName,
     toUid: activeChatPeer.id,
     status: 'pending',
-    ts: Date.now()
+    ts: nowTs,
+    expiresAt: nowTs + GAME_INVITE_TTL_MS
   };
   const inviteRef = rtdb.ref(`chats/${roomId}/gameInvite`);
   if(activeInviteWaitRef && activeInviteWaitCb){
     try{ activeInviteWaitRef.off('value', activeInviteWaitCb); }catch(_){}
   }
   activeInviteWaitRef = inviteRef;
+
+  const expireTimeout = setTimeout(() => {
+    inviteRef.once('value').then(s => {
+      const cur = s.val();
+      if(cur && cur.status === 'pending' && cur.ts === nowTs){
+        inviteRef.update({ status: 'expired' }).catch(()=>{});
+        toast('Game request expired (15s)');
+      }
+    }).catch(()=>{});
+  }, GAME_INVITE_TTL_MS);
+
   activeInviteWaitCb = snap => {
     const v = snap.val();
     if(!v || v.roomId !== roomId || v.fromUid !== me.uid) return;
     if(v.status === 'accepted'){
+      clearTimeout(expireTimeout);
       inviteRef.off('value', activeInviteWaitCb);
       activeInviteWaitRef = null;
       activeInviteWaitCb = null;
       startRealtimeGameMatch(v.gameType, roomId, v.gameType === 'ttt' ? 'O' : 'R', true);
-    } else if(v.status === 'declined'){
+    } else if(v.status === 'declined' || v.status === 'expired'){
+      clearTimeout(expireTimeout);
       inviteRef.off('value', activeInviteWaitCb);
       activeInviteWaitRef = null;
       activeInviteWaitCb = null;
       inviteRef.remove().catch(()=>{});
-      toast('Game request cancelled');
+      toast(v.status === 'expired' ? 'Game request expired' : 'Game request cancelled');
     }
   };
   inviteRef.on('value', activeInviteWaitCb);
 
   inviteRef.set(payload).then(() => {
-    toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent!`);
+    toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent (15s)!`);
   }).catch(err => {
+    clearTimeout(expireTimeout);
     try{ inviteRef.off('value', activeInviteWaitCb); }catch(_){}
     activeInviteWaitRef = null;
     activeInviteWaitCb = null;
@@ -7279,16 +7354,32 @@ function sendGameInviteFromChat(gameType){
 
 function showGameInvitePopup(inv){
   pendingGameInvite = inv;
+  clearGameInviteTimer();
   const gName = inv.gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti';
+  const expiresAt = inv.expiresAt || ((inv.ts || Date.now()) + GAME_INVITE_TTL_MS);
+  const updateSub = () => {
+    const rem = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+    if(rem <= 0){
+      clearGameInviteTimer();
+      hideGameInvitePopup();
+      if(rtdb && me && inv.roomId){
+        rtdb.ref(`chats/${inv.roomId}/gameInvite`).update({ status: 'expired' }).catch(()=>{});
+      }
+      return;
+    }
+    $('#gameInviteSub').textContent = inv.gameType === 'ttt'
+      ? `Play Tic Tac Toe in real time? You are Y (${rem}s)`
+      : `Play 16 Guti in real time? You are Blue (${rem}s)`;
+  };
   $('#gameInviteTag').textContent = gName;
   $('#gameInviteTitle').textContent = `${inv.fromName || 'Player'} invited you`;
-  $('#gameInviteSub').textContent = inv.gameType === 'ttt'
-    ? 'Play Tic Tac Toe in real time? You will be Y.'
-    : 'Play 16 Guti in real time? You will be Blue.';
+  updateSub();
   $('#gameInviteBackdrop').style.display = 'flex';
+  gameInviteTimer = setInterval(updateSub, 500);
 }
 
 function hideGameInvitePopup(){
+  clearGameInviteTimer();
   $('#gameInviteBackdrop').style.display = 'none';
 }
 
@@ -7319,12 +7410,12 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
   rtGameType = gameType;
   rtGameRoomId = roomId;
   rtGameRole = myRole;
-  rtGameRef = rtdb.ref(`gameSessions/${roomId}/${gameType}`);
+  rtGameRef = rtdb.ref(`chats/${roomId}/gameSession/${gameType}`);
 
   if(gameType === 'ttt'){
     tttMode = 'online';
     tttBoard = Array(9).fill('');
-    tttTurn = 'O'; // Sender 'O' goes first
+    tttTurn = 'O';
     tttOver = false;
     $('#tttTitle').textContent = `Tic Tac Toe (${myRole})`;
     closeTttBackModal();
@@ -7334,15 +7425,17 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
     show('scr-tictactoe');
 
     if(isHost){
-      rtGameRef.set({ board: tttBoard, turn: 'O', over: false, ts: Date.now() }).catch(()=>{});
+      rtGameRef.set({ board: tttBoard, turn: 'O', over: false, winner: '', draw: false, ts: Date.now() }).catch(()=>{});
     }
     rtGameRef.on('value', snap => {
       const s = snap.val();
       if(!s || rtGameType !== 'ttt') return;
-      tttBoard = Array.isArray(s.board) ? s.board : Array(9).fill('');
+      const arr = Array.isArray(s.board) ? s.board.slice(0, 9) : Array(9).fill('');
+      while(arr.length < 9) arr.push('');
+      tttBoard = arr.map(v => (v === 'O' || v === 'Y') ? v : '');
       tttTurn = s.turn || 'O';
-      tttOver = !!s.over;
       const res = checkTttOutcome(tttBoard);
+      tttOver = Boolean(s.over || res);
       renderTttBoard(res?.line || []);
       if(res && res.winner){
         tttOver = true;
@@ -7358,7 +7451,7 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
     gutiBoard.fill(null);
     for (let i = 0; i <= 15; i++) gutiBoard[i] = 'R';
     for (let i = 21; i <= 36; i++) gutiBoard[i] = 'B';
-    gutiTurn = 'R'; // Sender 'Red' goes first
+    gutiTurn = 'R';
     gutiSelected = null;
     gutiMoves = [];
     gutiChain = null;
@@ -7372,7 +7465,7 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
     show('scr-guti');
 
     if(isHost){
-      rtGameRef.set({ board: gutiBoard, turn: 'R', over: false, ts: Date.now() }).catch(()=>{});
+      rtGameRef.set({ board: gutiBoard, turn: 'R', chain: null, over: false, winner: '', ts: Date.now() }).catch(()=>{});
     }
     rtGameRef.on('value', snap => {
       const s = snap.val();
@@ -7381,14 +7474,20 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
         gutiBoard = s.board.map(v => v === 'R' || v === 'B' ? v : null);
       }
       gutiTurn = s.turn || 'R';
+      gutiChain = (typeof s.chain === 'number') ? s.chain : null;
+      if(gutiChain !== null && gutiTurn === myRole){
+        gutiSelected = gutiChain;
+        gutiMoves = calcGutiMoves(gutiChain).filter(x => x.jumpOver !== null);
+      } else {
+        gutiSelected = null;
+        gutiMoves = [];
+      }
       gutiOver = !!s.over;
       renderGutiBoard();
-      if(!gutiBoard.includes('R')){
+      if(s.winner || !gutiBoard.includes('R') || !gutiBoard.includes('B')){
+        const winCode = s.winner || (!gutiBoard.includes('R') ? 'B' : 'R');
         gutiOver = true;
-        openGutiResultModal(myRole === 'B' ? 'You Win!' : 'You Lose', 'Blue Wins!', 'All Red pieces captured.');
-      } else if(!gutiBoard.includes('B')){
-        gutiOver = true;
-        openGutiResultModal(myRole === 'R' ? 'You Win!' : 'You Lose', 'Red Wins!', 'All Blue pieces captured.');
+        openGutiResultModal(winCode === myRole ? 'You Win!' : 'You Lose', winCode === 'B' ? 'Blue Wins!' : 'Red Wins!', 'Match finished.');
       }
     });
   }
@@ -7401,9 +7500,10 @@ function attachInviteListenerForRoom(roomId){
   attachedInviteRoomListeners.add(roomId);
   rtdb.ref(`chats/${roomId}/gameInvite`).on('value', snap => {
     const v = snap.val();
-    if(v && v.status === 'pending' && v.toUid === me.uid && (Date.now() - (v.ts || 0)) < 120000){
+    const expiresAt = v?.expiresAt || ((v?.ts || 0) + GAME_INVITE_TTL_MS);
+    if(v && v.status === 'pending' && v.toUid === me.uid && Date.now() < expiresAt){
       showGameInvitePopup(v);
-    } else if(pendingGameInvite && pendingGameInvite.roomId === roomId && (!v || v.status !== 'pending')){
+    } else if(pendingGameInvite && pendingGameInvite.roomId === roomId && (!v || v.status !== 'pending' || Date.now() >= expiresAt)){
       pendingGameInvite = null;
       hideGameInvitePopup();
     }
