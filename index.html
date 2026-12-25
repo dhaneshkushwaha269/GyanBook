@@ -909,7 +909,7 @@ input:checked + .slider:before{transform:translateX(22px)}
     <button class="ttt-top-btn" id="tttBackBtn" type="button" aria-label="Back">
       <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
     </button>
-    <h2 id="tttTitle">Tic Tac Toe</h2>
+    <h2 id="tttTitle">Tic Tac Toe</h2><span id="rtGameTimerBadge" style="display:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(242,169,59,.2);color:#FDE68A;margin-left:6px"></span>
     <button class="ttt-top-btn" id="tttSoundBtn" type="button" aria-label="Sound">
       <svg id="tttSoundIcon" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
     </button>
@@ -7410,13 +7410,6 @@ let rtReconnectGraceTimer = null;
 let rtTurnTimer = null;
 let rtLastInviteSentAt = 0;
 let rtMatchId = '';
-const cachedTurnTimers = readCache('gb_cache_turn_timers_v1', null);
-if(cachedTurnTimers && typeof cachedTurnTimers === 'object'){
-  rtTurnLimitsMs = {
-    ttt: normalizeTurnLimitMs(cachedTurnTimers.ttt, DEFAULT_TTT_TURN_LIMIT_MS),
-    guti: normalizeTurnLimitMs(cachedTurnTimers.guti, DEFAULT_GUTI_TURN_LIMIT_MS)
-  };
-}
 const RT_RECONNECT_GRACE_MS = 8000;
 const DEFAULT_TTT_TURN_LIMIT_MS = 35000;
 const DEFAULT_GUTI_TURN_LIMIT_MS = 35000;
@@ -7426,6 +7419,13 @@ let rtTurnLimitsMs = {
   ttt: DEFAULT_TTT_TURN_LIMIT_MS,
   guti: DEFAULT_GUTI_TURN_LIMIT_MS
 };
+const cachedTurnTimers = readCache('gb_cache_turn_timers_v1', null);
+if(cachedTurnTimers && typeof cachedTurnTimers === 'object'){
+  rtTurnLimitsMs = {
+    ttt: normalizeTurnLimitMs(cachedTurnTimers.ttt, DEFAULT_TTT_TURN_LIMIT_MS),
+    guti: normalizeTurnLimitMs(cachedTurnTimers.guti, DEFAULT_GUTI_TURN_LIMIT_MS)
+  };
+}
 
 function normalizeTurnLimitMs(rawVal, fallbackMs){
   if(rawVal === undefined || rawVal === null || rawVal === '') return fallbackMs;
@@ -7438,6 +7438,10 @@ function normalizeTurnLimitMs(rawVal, fallbackMs){
 
 function syncTurnTimersFromAdminConfig(data){
   if(!data || typeof data !== 'object') return;
+  if (typeof rtTurnLimitsMs === 'undefined') {
+    window.__gbPendingTurnTimerCfg = data;
+    return;
+  }
   const gs = (data.gameSettings && typeof data.gameSettings === 'object') ? data.gameSettings : data;
   const tt = (data.turnTimers && typeof data.turnTimers === 'object') ? data.turnTimers : {};
 
@@ -7466,6 +7470,12 @@ function syncTurnTimersFromAdminConfig(data){
       armOnlineTurnTimer('guti', rtGameRole, gutiTurn);
     }
   }
+}
+
+if (window.__gbPendingTurnTimerCfg) {
+  const pendingCfg = window.__gbPendingTurnTimerCfg;
+  window.__gbPendingTurnTimerCfg = null;
+  syncTurnTimersFromAdminConfig(pendingCfg);
 }
 
 function clearRtGameTimers(){
@@ -7509,15 +7519,11 @@ function armOnlineTurnTimer(gameType, myRole, currentTurn){
 
 function purgeRoomGameData(roomId, gameType){
   if(!rtdb || !roomId) return Promise.resolve();
+  const sessionPath = gameType ? `chats/${roomId}/gameSession/${gameType}` : `chats/${roomId}/gameSession`;
   const tasks = [
-    rtdb.ref(`chats/${roomId}/gameSession`).remove().catch(()=>{}),
+    rtdb.ref(sessionPath).remove().catch(()=>{}),
     rtdb.ref(`chats/${roomId}/gameInvite`).remove().catch(()=>{})
   ];
-  if(gameType){
-    tasks.push(rtdb.ref(`gameSessions/${roomId}/${gameType}`).remove().catch(()=>{}));
-  } else {
-    tasks.push(rtdb.ref(`gameSessions/${roomId}`).remove().catch(()=>{}));
-  }
   return Promise.all(tasks);
 }
 
@@ -7606,30 +7612,37 @@ function clearGameInviteTimer(){
   if(gameInviteTimer){ clearInterval(gameInviteTimer); gameInviteTimer = null; }
 }
 
-function sendGameInviteFromChat(gameType){
-  if(!me || !activeChatPeer || !rtdb) return toast('Live chat requires Realtime Database');
+let rtInviteSending = false;
+
+async function sendGameInviteFromChat(gameType){
+  if(rtInviteSending) return;
+  const activeUid = auth?.currentUser?.uid || me?.uid;
+  if(!activeUid) return toast('Please login again');
+  if(!activeChatPeer || !activeChatPeer.id) return toast('Open a chat first');
+  if(!rtdb) return toast('Live chat requires Realtime Database');
   if(isChatBlocked(activeChatPeer.id)) return toast('Chat is blocked');
+
   const elapsedInvite = Date.now() - rtLastInviteSentAt;
   if(elapsedInvite < RT_REMATCH_COOLDOWN_MS){
     const waitSec = Math.ceil((RT_REMATCH_COOLDOWN_MS - elapsedInvite) / 1000);
     return toast(`Please wait ${waitSec}s before sending another request`);
   }
-  rtLastInviteSentAt = Date.now();
-  const roomId = getChatRoomId(me.uid, activeChatPeer.id);
-  const myName = userProfile.name || me.displayName || 'Member';
+
+  rtInviteSending = true;
+  const roomId = getChatRoomId(activeUid, activeChatPeer.id);
+  const myName = userProfile.name || auth?.currentUser?.displayName || me?.displayName || 'Member';
   const nowTs = Date.now();
   const payload = {
     gameType,
     roomId,
-    fromUid: me.uid,
+    fromUid: activeUid,
     fromName: myName,
     toUid: activeChatPeer.id,
     status: 'pending',
     ts: nowTs,
     expiresAt: nowTs + GAME_INVITE_TTL_MS
   };
-  // Delete old game session & invite data completely before sending New Game request
-  purgeRoomGameData(roomId, gameType);
+
   const inviteRef = rtdb.ref(`chats/${roomId}/gameInvite`);
   if(activeInviteWaitRef && activeInviteWaitCb){
     try{ activeInviteWaitRef.off('value', activeInviteWaitCb); }catch(_){}
@@ -7648,7 +7661,7 @@ function sendGameInviteFromChat(gameType){
 
   activeInviteWaitCb = snap => {
     const v = snap.val();
-    if(!v || v.roomId !== roomId || v.fromUid !== me.uid) return;
+    if(!v || v.roomId !== roomId || v.fromUid !== activeUid || v.ts !== nowTs) return;
     if(v.status === 'accepted'){
       clearTimeout(expireTimeout);
       inviteRef.off('value', activeInviteWaitCb);
@@ -7666,15 +7679,21 @@ function sendGameInviteFromChat(gameType){
   };
   inviteRef.on('value', activeInviteWaitCb);
 
-  inviteRef.set(payload).then(() => {
+  try{
+    // Wipe old gameSession first, then write fresh gameInvite
+    await rtdb.ref(`chats/${roomId}/gameSession`).remove().catch(()=>{});
+        await inviteRef.set(payload);
+    rtLastInviteSentAt = Date.now();
     toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent (15s)!`);
-  }).catch(err => {
+  }catch(err){
     clearTimeout(expireTimeout);
     try{ inviteRef.off('value', activeInviteWaitCb); }catch(_){}
     activeInviteWaitRef = null;
     activeInviteWaitCb = null;
     toast('Request failed: ' + (err?.message || 'permission_denied'));
-  });
+  }finally{
+    rtInviteSending = false;
+  }
 }
 
 function showGameInvitePopup(inv){
@@ -7904,7 +7923,10 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
   }
 }
 
-const attachedInviteRoomListeners = new Set();
+if (typeof window.__gbInviteListeners === 'undefined') {
+  window.__gbInviteListeners = new Set();
+}
+const attachedInviteRoomListeners = window.__gbInviteListeners;
 function attachInviteListenerForRoom(roomId){
   if(!rtdb || !me || !roomId || !isUserParticipantInRoom(roomId, me.uid)) return;
   if(attachedInviteRoomListeners.has(roomId)) return;
