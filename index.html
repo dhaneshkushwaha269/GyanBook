@@ -5672,6 +5672,7 @@ function openChatPage(peer){
     typingMap = snap.val() || {};
     syncTypingIndicatorUI();
   });
+  attachInviteListenerForRoom(activeChatRoomId);
 }
 
 $('#chatInput').addEventListener('input', () => {
@@ -6192,6 +6193,7 @@ function startApp(){
   subs.push(db.collection('users').onSnapshot(s => {
     allUsers = s.docs.map(d => sanitizePublicPeer(d.data(), d.id));
     syncMyUserRoomsFromUsersList();
+    attachIncomingGameInviteListener();
     renderSnapList();
     renderBlockedList();
     if(activeShareReelId) renderShareUsersList();
@@ -7243,10 +7245,6 @@ function sendGameInviteFromChat(gameType){
     ts: Date.now()
   };
   const inviteRef = rtdb.ref(`chats/${roomId}/gameInvite`);
-  inviteRef.set(payload).then(() => {
-    toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent!`);
-  }).catch(() => toast('Failed to send game request'));
-
   if(activeInviteWaitRef && activeInviteWaitCb){
     try{ activeInviteWaitRef.off('value', activeInviteWaitCb); }catch(_){}
   }
@@ -7263,10 +7261,20 @@ function sendGameInviteFromChat(gameType){
       inviteRef.off('value', activeInviteWaitCb);
       activeInviteWaitRef = null;
       activeInviteWaitCb = null;
+      inviteRef.remove().catch(()=>{});
       toast('Game request cancelled');
     }
   };
   inviteRef.on('value', activeInviteWaitCb);
+
+  inviteRef.set(payload).then(() => {
+    toast(`${gameType === 'ttt' ? 'Tic Tac Toe' : '16 Guti'} request sent!`);
+  }).catch(err => {
+    try{ inviteRef.off('value', activeInviteWaitCb); }catch(_){}
+    activeInviteWaitRef = null;
+    activeInviteWaitCb = null;
+    toast('Request failed: ' + (err?.message || 'permission_denied'));
+  });
 }
 
 function showGameInvitePopup(inv){
@@ -7387,22 +7395,27 @@ function startRealtimeGameMatch(gameType, roomId, myRole, isHost){
 }
 
 const attachedInviteRoomListeners = new Set();
+function attachInviteListenerForRoom(roomId){
+  if(!rtdb || !me || !roomId || !isUserParticipantInRoom(roomId, me.uid)) return;
+  if(attachedInviteRoomListeners.has(roomId)) return;
+  attachedInviteRoomListeners.add(roomId);
+  rtdb.ref(`chats/${roomId}/gameInvite`).on('value', snap => {
+    const v = snap.val();
+    if(v && v.status === 'pending' && v.toUid === me.uid && (Date.now() - (v.ts || 0)) < 120000){
+      showGameInvitePopup(v);
+    } else if(pendingGameInvite && pendingGameInvite.roomId === roomId && (!v || v.status !== 'pending')){
+      pendingGameInvite = null;
+      hideGameInvitePopup();
+    }
+  }, () => {});
+}
 function attachIncomingGameInviteListener(){
   if(!rtdb || !me) return;
+  if(activeChatRoomId) attachInviteListenerForRoom(activeChatRoomId);
   const peers = allUsers.filter(u => u.id && u.id !== me.uid).slice(0, 40);
   peers.forEach(peer => {
     const roomId = getChatRoomId(me.uid, peer.id);
-    if(attachedInviteRoomListeners.has(roomId)) return;
-    attachedInviteRoomListeners.add(roomId);
-    rtdb.ref(`chats/${roomId}/gameInvite`).on('value', snap => {
-      const v = snap.val();
-      if(v && v.status === 'pending' && v.toUid === me.uid && (Date.now() - (v.ts || 0)) < 60000){
-        showGameInvitePopup(v);
-      } else if(pendingGameInvite && pendingGameInvite.roomId === roomId && (!v || v.status !== 'pending')){
-        pendingGameInvite = null;
-        hideGameInvitePopup();
-      }
-    }, () => {});
+    attachInviteListenerForRoom(roomId);
   });
 }
 
