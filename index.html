@@ -4341,29 +4341,41 @@ function scheduleGutiAiMove() {
   }, thinkMs);
 }
 
+function isGutiBoardFlipped() {
+  return gutiMode === 'online' && rtGameRole === 'R';
+}
+
+function getGutiDisplayPos(node) {
+  if (isGutiBoardFlipped()) {
+    return { x: 400 - node.x, y: 720 - node.y };
+  }
+  return { x: node.x, y: node.y };
+}
+
 function renderGutiBoard() {
   const group = $('#gutiBoardPieces');
   if (!group) return;
   group.replaceChildren();
   GUTI_NODES.forEach((n, i) => {
+    const pos = getGutiDisplayPos(n);
     if (gutiBoard[i]) {
       const g = document.createElementNS(GUTI_SVG_NS, 'g');
       g.setAttribute('class', 'guti-piece-group ' + (gutiSelected === i ? 'selected' : ''));
       const hit = document.createElementNS(GUTI_SVG_NS, 'circle');
-      hit.setAttribute('cx', n.x);
-      hit.setAttribute('cy', n.y);
+      hit.setAttribute('cx', pos.x);
+      hit.setAttribute('cy', pos.y);
       hit.setAttribute('r', 26);
       hit.setAttribute('class', 'guti-piece-hit-area');
       const bead = document.createElementNS(GUTI_SVG_NS, 'circle');
-      bead.setAttribute('cx', n.x);
-      bead.setAttribute('cy', n.y);
+      bead.setAttribute('cx', pos.x);
+      bead.setAttribute('cy', pos.y);
       bead.setAttribute('r', 14);
       bead.setAttribute('fill', gutiBoard[i] === 'R' ? 'url(#gutiRedPiece)' : 'url(#gutiBluePiece)');
       bead.setAttribute('filter', 'url(#gutiPieceShadow)');
       bead.setAttribute('class', 'guti-piece');
       const shine = document.createElementNS(GUTI_SVG_NS, 'circle');
-      shine.setAttribute('cx', n.x - 3);
-      shine.setAttribute('cy', n.y - 3);
+      shine.setAttribute('cx', pos.x - 3);
+      shine.setAttribute('cy', pos.y - 3);
       shine.setAttribute('r', 7);
       shine.setAttribute('fill', gutiBoard[i] === 'R' ? 'url(#gutiRedShine)' : 'url(#gutiBlueShine)');
       shine.setAttribute('pointer-events', 'none');
@@ -4392,8 +4404,8 @@ function renderGutiBoard() {
       const m = gutiMoves.find(x => x.to === i);
       if (m) {
         const g = document.createElementNS(GUTI_SVG_NS, 'g'), hit = document.createElementNS(GUTI_SVG_NS, 'circle');
-        hit.setAttribute('cx', n.x);
-        hit.setAttribute('cy', n.y);
+        hit.setAttribute('cx', pos.x);
+        hit.setAttribute('cy', pos.y);
         hit.setAttribute('r', 26);
         hit.setAttribute('fill', 'transparent');
         hit.style.cursor = 'pointer';
@@ -7357,42 +7369,109 @@ $('#mLogoutBtn').onclick = async () => {
   }
   window.addEventListener('resize', syncViewport);
 
-  // Keep a sentinel history entry ONLY when inside games so mobile Back triggers game back logic
-  function syncGameHistoryGuard(){
-    const inGame = Boolean($('#scr-tictactoe')?.classList.contains('on') || $('#scr-guti')?.classList.contains('on'));
+  // Clean single-guard mobile back button handler (no infinite history buildup)
+  function ensureBackGuard(){
     try{
-      if(inGame && window.history?.state?.gbGameGuard !== 1){
-        window.history.pushState({ gbGameGuard: 1 }, '');
+      if(window.history && (!window.history.state || window.history.state.gbGuard !== 1)){
+        window.history.pushState({ gbGuard: 1 }, '');
       }
     }catch(_){}
   }
 
-  const origShow = window.show;
+  function closeAnyOpenOverlay(){
+    if($('#fsModal')?.classList.contains('on')){ closeFullscreen(); return true; }
+    if($('#reelMenuSheet')?.classList.contains('on')){ closeReelMenuSheet(); return true; }
+    if($('#shareSheet')?.classList.contains('on')){ closeShareSheet(); return true; }
+    if($('#cmtSheet')?.classList.contains('on')){ closeCommentSheet(); return true; }
+    if($('#langSheet')?.classList.contains('on')){ closeLangSheet(); return true; }
+    if($('#legalInfoSheet')?.classList.contains('on')){ closeLegalInfoSheet(); return true; }
+    if($('#dayEditSheet')?.classList.contains('on')){ closeDayEditSheet(); return true; }
+    if($('#otTimeSheet')?.classList.contains('on')){ closeOtTimeSheet(); return true; }
+    if($('#markPresentSheet')?.classList.contains('on')){ closeMarkPresentSheet(); return true; }
+    if($('#tttBackBackdrop')?.classList.contains('on')){ closeTttBackModal(); return true; }
+    if($('#gutiBackBackdrop')?.classList.contains('on')){ closeGutiBackModal(); return true; }
+    if($('#tttResultBackdrop')?.classList.contains('on')){ $('#tttCancelBtn')?.click(); return true; }
+    if($('#gutiResultBackdrop')?.classList.contains('on')){ $('#gutiCancelBtn')?.click(); return true; }
+    if($('#gameInviteBackdrop')?.style?.display === 'flex'){ $('#gameInviteCancelBtn')?.click(); return true; }
+    return false;
+  }
+
   const _showRef = show;
+  show = function(id){
+    _showRef(id);
+    if(id && id !== 'splash' && id !== 'welcome'){
+      ensureBackGuard();
+    }
+  };
+
   window.addEventListener('popstate', () => {
-    // Only Games (#scr-tictactoe, #scr-guti) use the exact same back button logic on mobile Back
+    // 1. Close any open modal/bottom sheet first
+    if(closeAnyOpenOverlay()){
+      ensureBackGuard();
+      return;
+    }
+    // 2. Games use their own confirmation back button logic
     if($('#scr-tictactoe')?.classList.contains('on')){
       $('#tttBackBtn')?.click();
-      syncGameHistoryGuard();
+      ensureBackGuard();
       return;
     }
     if($('#scr-guti')?.classList.contains('on')){
       $('#gutiBackBtn')?.click();
-      syncGameHistoryGuard();
+      ensureBackGuard();
       return;
     }
-  });
-
-  // Hook game screen opens so mobile Back intercepts cleanly
-  const _origOpenTtt = typeof openTicTacToeScreen === 'function' ? openTicTacToeScreen : null;
-  const _origOpenGuti = typeof openGutiScreen === 'function' ? openGutiScreen : null;
-  const _origShowFn = show;
-  show = function(id){
-    _showRef(id);
-    if(id === 'scr-tictactoe' || id === 'scr-guti'){
-      syncGameHistoryGuard();
+    // 3. Dedicated screens navigate cleanly to their logical parent
+    if($('#scr-shared-reel')?.classList.contains('on')){
+      $('#sharedReelBackBtn')?.click();
+      ensureBackGuard();
+      return;
     }
-  };
+    if($('#scr-saved-reels')?.classList.contains('on')){
+      $('#savedReelsBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-chat')?.classList.contains('on')){
+      $('#chatBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-edit')?.classList.contains('on')){
+      $('#editBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-blocked')?.classList.contains('on')){
+      $('#blockedBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-duty')?.classList.contains('on')){
+      $('#dutyBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-menu')?.classList.contains('on')){
+      $('#menuBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    if($('#scr-attendance-history')?.classList.contains('on')){
+      $('#ahBackBtn')?.click();
+      ensureBackGuard();
+      return;
+    }
+    // 4. Inside main app: return to Home tab from any other tab
+    if($('#main')?.classList.contains('on')){
+      const activeView = $('.view.on');
+      if(activeView && activeView.id !== 'v-home'){
+        go('home');
+        ensureBackGuard();
+        return;
+      }
+    }
+  });
 })();
 
 
